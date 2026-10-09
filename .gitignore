@@ -1,0 +1,27 @@
+desktop.ini
+[Dd]esktop.ini
+**/desktop.ini
+**/Desktop.ini
+# Windows
+desktop.ini
+Desktop.ini
+Thumbs.db
+$RECYCLE.BIN/
+*.h5ad
+*.log
+*.csv
+*.gz
+*.pyc
+*.tar
+*.txt
+*.xlsx
+*.bb
+*.bed
+*.filepart
+service_google_account.json
+token.json
+1.99-Send Metadata Drive.py
+1.98-Gerar Token Google.py
+1.98-gerar_token_google.py
+1.99-send_metadata_drive.py
+*.rar

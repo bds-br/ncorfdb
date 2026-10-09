@@ -1,0 +1,59 @@
+{
+  "experiment_name": "experiment_chothani_v1",
+  "coment" : "Experimento criado para xxxx",
+  "create_dataset" : "Yes",
+  "sample" : "No",
+  "sample_amount" : "50",
+  "sample_columns" : "paper_citation",  
+  "create_negative_dataset" : "Yes",
+  "datasets": [
+    "Chothani(2026)"
+  ],
+  "tools": [
+    {
+      "description": "Run MiPepid",
+      "cmd": " python ferramentas/MiPepid/run_MiPepid.py -e {{experiment_name}}"
+    },
+    {
+      "description": "Run sORFPredictor",
+      "cmd": " python ferramentas/sORFPredictor/run_sORFPredictor.py -e {{experiment_name}}"
+    },
+    {
+      "description": "Run CPPred-sORF",
+      "cmd": " python ferramentas/CPPred-sORF/run_CPPred-sORF.py -e {{experiment_name}}"
+    },
+    {
+      "description": "Run csORF_finder two models",
+      "cmd": " python ferramentas/csORF-finder/run_csORF-finder.py -e {{experiment_name}}"
+    },
+    {
+      "description": "Run DeepCPP",
+      "cmd": " python ferramentas/DeepCPP/run_DeepCPP.py -e {{experiment_name}}"
+    },
+    {
+      "description": "Run CPPred",
+      "cmd": " python3 ferramentas/CPPred/run_CPPred.py -e {{experiment_name}}"
+    },
+    {
+      "description": "Run sOCP",
+      "cmd": " python ferramentas/sOCP/run_sOCP.py -e {{experiment_name}}"
+    }
+
+
+
+  ],
+  "variables" : {
+    "data" : "08-08-2025"
+  },
+
+  "execs": [
+    {
+      "description": "Process Experiment",
+      "cmd": " python 2.run_process_experiment.py -i {{experiment_name}}.json"
+    },
+    {
+      "description": "Plots",
+      "cmd": " python 4.plots_chothanni.py -i {{experiment_name}}.json"
+    }
+  ]
+}

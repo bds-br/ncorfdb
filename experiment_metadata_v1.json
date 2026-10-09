@@ -1,0 +1,50 @@
+{
+  "experiment_name": "experiment_metadata_v1",
+  "coment" : "Experimento criado para xxxx",
+  "create_dataset" : "Yes",
+  "sample" : "No",
+  "sample_amount" : "300",
+  "sample_columns" : "paper_citation",
+  "create_negative_dataset" : "No",
+  "datasets": [
+    "Lncpepatlas(2024)",
+    "MetamORF(2021)",
+    "microproteindb(2024)",
+    "SmProt(2021)",
+    "Chothani(2026)",
+    "Hofman(2024)",
+    "Kore(2025)",
+    "Ruiz(2024)",
+    "Spencer(2022)"
+
+  ],
+
+  "tools": [
+ 
+  ],
+  "variables" : {
+    "data" : "08-08-2025"
+  },
+  "execs": [    
+    {
+      "description": "Process Experiment",
+      "cmd": " python 2.run_process_experiment.py -i {{experiment_name}}.json"
+    },
+    {
+      "description": "Plots",
+      "cmd": " python 5.plots_metadata.py -i {{experiment_name}}.json"
+    },
+    {
+      "description": "Plots Upset",
+      "cmd": " python 6.plots_upset_metadata.py -i {{experiment_name}}.json"
+    },
+    {
+      "description": "Plots Upset",
+      "cmd": " python 8.upset_metadata.py -i {{experiment_name}}.json"
+    },
+    {
+      "description": "Send Drive",
+      "cmd": " python 1.99-send_metadata_drive.py {{experiment_name}}.json"
+    }
+  ]
+}
