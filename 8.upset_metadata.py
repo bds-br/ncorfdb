@@ -472,7 +472,7 @@ def main():
 
     plt.savefig(
         f'{output_base}.png',
-        dpi=600,
+        dpi=300,
         bbox_inches='tight'
     )
 

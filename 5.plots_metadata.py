@@ -1,6 +1,10 @@
 import matplotlib
 import matplotlib.pyplot as plt
 import matplotlib.gridspec as gridspec
+from matplotlib.font_manager import FontProperties
+from matplotlib.patches import PathPatch, Polygon
+from matplotlib.path import Path as MplPath
+from matplotlib.ticker import FuncFormatter
 import pandas as pd
 import numpy as np
 from itertools import combinations
@@ -8,6 +12,70 @@ import json
 import argparse
 import os
 import seaborn as sns
+from pathlib import Path
+import matplotlib
+import matplotlib.font_manager as fm
+from PIL import Image
+
+BASE_DIR = Path(__file__).resolve().parent
+FONT_DIR = BASE_DIR / "fonts"
+for font_path in FONT_DIR.glob("*.ttf"):
+    fm.fontManager.addfont(str(font_path))
+
+PLOT_FONT_CONFIG = {
+    'font.family': 'Arial',
+    'font.size': 6,
+    'axes.titlesize': 7,
+    'axes.labelsize': 6,
+    'xtick.labelsize': 6,
+    'ytick.labelsize': 6,
+    'legend.fontsize': 6,
+    'legend.title_fontsize': 6,
+    'figure.titlesize': 7,
+    'savefig.transparent': True,
+    'pdf.fonttype': 42,
+    'ps.fonttype': 42,
+    'svg.fonttype': 'none',
+}
+matplotlib.rcParams.update(PLOT_FONT_CONFIG)
+
+COMPOSITE_FIGURE_WIDTH_MM = 183
+COMPOSITE_FIGURE_HEIGHT_MM = 247
+COMPOSITE_GRID_HEIGHT_RATIOS = [0.6, 1.1, 1.1, 1.1, 0.9]
+COMPOSITE_GRID_WSPACE = 0.02
+COMPOSITE_GRID_HSPACE = 0.02
+COMPOSITE_THIRD_ROW_WIDTH_RATIOS = [0.75, 1.25]
+COMPOSITE_THIRD_ROW_WIDTH_FRACTIONS = [
+    ratio / (
+        sum(COMPOSITE_THIRD_ROW_WIDTH_RATIOS)
+        + COMPOSITE_GRID_WSPACE
+    )
+    for ratio in COMPOSITE_THIRD_ROW_WIDTH_RATIOS
+]
+
+
+def metadata_panel_size(row_index, column_span, width_fraction=None):
+    content_width_mm = COMPOSITE_FIGURE_WIDTH_MM * (0.985 - 0.015)
+    if width_fraction is None:
+        column_width_mm = content_width_mm / (
+            6 + COMPOSITE_GRID_WSPACE * 5
+        )
+        panel_width_mm = (
+            column_span * column_width_mm
+            + (column_span - 1) * COMPOSITE_GRID_WSPACE * column_width_mm
+        )
+    else:
+        panel_width_mm = content_width_mm * width_fraction
+
+    content_height_mm = COMPOSITE_FIGURE_HEIGHT_MM * (0.99 - 0.01)
+    average_row_ratio = sum(COMPOSITE_GRID_HEIGHT_RATIOS) / 5
+    row_unit_mm = content_height_mm / (
+        sum(COMPOSITE_GRID_HEIGHT_RATIOS)
+        + COMPOSITE_GRID_HSPACE * 4 * average_row_ratio
+    )
+    panel_height_mm = COMPOSITE_GRID_HEIGHT_RATIOS[row_index] * row_unit_mm
+
+    return panel_width_mm / 25.4, panel_height_mm / 25.4
 
 
 ##############################################################################
@@ -67,12 +135,18 @@ def load_experiment_data(input_path):
         'aa_orf_sequence': 'object'
     }
 
-    return pd.read_csv(
+    df = pd.read_csv(
         input_path,
         sep=',',
         dtype=dtypes,
         low_memory=False
     )
+
+    df['paper_citation'] = df['paper_citation'].cat.rename_categories(
+        lambda citation: citation.replace('_', ' ')
+    )
+
+    return df
 
 
 ##############################################################################
@@ -108,6 +182,38 @@ def get_paper_citation_colors(df):
     )
 
     return paper_citation_colors
+
+
+def get_paper_citation_references(paper_citation_colors):
+    return {
+        citation: index
+        for index, citation in enumerate(
+            sorted(paper_citation_colors),
+            start=1
+        )
+    }
+
+
+def add_pie_label_leaders(ax, wedges, labels, radius, linewidth):
+    for wedge, label in zip(wedges, labels):
+        angle = np.deg2rad((wedge.theta1 + wedge.theta2) / 2)
+        ax.annotate(
+            '',
+            xy=label.get_position(),
+            xytext=(
+                radius * np.cos(angle),
+                radius * np.sin(angle)
+            ),
+            arrowprops={
+                'arrowstyle': '-',
+                'color': 'black',
+                'linewidth': linewidth,
+                'shrinkA': 0,
+                'shrinkB': 0
+            },
+            annotation_clip=False,
+            zorder=5
+        )
 
 
 ##############################################################################
@@ -234,12 +340,13 @@ def plot_peptide_by_datasource(
     sns.set_theme(
         style='white',
         context='paper',
-        font_scale=1.5
+        font_scale=1.0,
+        rc=PLOT_FONT_CONFIG
     )
 
     fig, ax = plt.subplots(
-        figsize=(14, 14),
-        dpi=600
+        figsize=metadata_panel_size(1, 3),
+        dpi=300
     )
 
     wedges, _ = ax.pie(
@@ -288,71 +395,42 @@ def plot_peptide_by_datasource(
 
         display_label = (
             f'{label_text}\n'
-            f'{value:,}\n'
-            f'{pct:.2f}%'
+            f'{value:,} ({pct:.2f}%)'
         )
-
-        # --------------------------------------------------------------
-        # Internal label
-        # --------------------------------------------------------------
-
-        if (
-            pct >= 2
-            or label_text == 'Others'
-        ):
-
-            rotation = angle
-
-            if 90 < rotation < 270:
-                rotation += 180
-
-            ax.text(
-                0.65 * x,
-                0.65 * y,
-                display_label,
-                ha='center',
-                va='center',
-                fontsize=18,
-                fontweight='bold',
-                color='white',
-                rotation=rotation,
-                rotation_mode='anchor'
-            )
 
         # --------------------------------------------------------------
         # External label
         # --------------------------------------------------------------
-
+        if label_text == 'Others':
+            others_label = f'Others\n{value:,} ({pct:.2f}%)'
         else:
+            others_label = display_label
 
-            rotation = angle
-
-            if 90 < rotation < 270:
-                rotation += 180
-
-            ax.annotate(
-                display_label,
-                xy=(
-                    0.95 * x,
-                    0.95 * y
-                ),
-                xytext=(
-                    1.15 * x,
-                    (1.3 - count) * y
-                ),
-                ha='center',
-                va='center',
-                fontsize=14,
-                color='black',
-                rotation=rotation,
-                arrowprops=dict(
-                    arrowstyle='-',
-                    lw=0.8,
-                    color='black'
-                )
+        ax.annotate(
+            others_label,
+            xy=(
+                1.00 * x,
+                1.00 * y
+            ),
+            xytext=(
+                1.35 * x,
+                1.35 * y
+            ),
+            ha=(
+                'left'
+                if x >= 0
+                else 'right'
+            ),
+            va='center',
+            fontsize=6,
+            color='black',
+            rotation=0,
+            arrowprops=dict(
+                arrowstyle='-',
+                lw=0.8,
+                color='black'
             )
-
-            count += 0.1
+        )
 
     # ----------------------------------------------------------------------
     # Formatting
@@ -361,8 +439,32 @@ def plot_peptide_by_datasource(
     ax.set_title('')
 
     ax.axis('equal')
+    ax.set_xlim(-1.55, 1.55)
+    ax.set_ylim(-1.55, 1.55)
 
     plt.tight_layout()
+    fig.canvas.draw()
+
+    others_wedge = next(
+        (
+            wedge
+            for wedge, label in zip(wedges, labels)
+            if label == 'Others'
+        ),
+        None
+    )
+    others_band_geometry = None
+    if others_wedge is not None:
+        others_band_geometry = []
+        for angle in (others_wedge.theta1, others_wedge.theta2):
+            point = ax.transData.transform((
+                np.cos(np.deg2rad(angle)),
+                np.sin(np.deg2rad(angle))
+            ))
+            others_band_geometry.append((
+                point[0] / fig.bbox.width,
+                point[1] / fig.bbox.height
+            ))
 
     # ----------------------------------------------------------------------
     # Save
@@ -373,8 +475,7 @@ def plot_peptide_by_datasource(
             output_dir,
             '01_peptide_by_datasource.png'
         ),
-        dpi=600,
-        bbox_inches='tight'
+        dpi=300
     )
 
     plt.savefig(
@@ -394,6 +495,7 @@ def plot_peptide_by_datasource(
     )
 
     plt.close(fig)
+    return others_band_geometry
 
 
 ##############################################################################
@@ -444,118 +546,191 @@ def plot_paper_citation_colors(
     sorted_citations = sorted(
         paper_citation_colors.keys()
     )
-
-    # ----------------------------------------------------------------------
-    # Figure
-    # ----------------------------------------------------------------------
-
-    fig, ax = plt.subplots(
-        figsize=(
-            12,
-            max(
-                2,
-                len(sorted_citations) * 0.7
-            )
-        ),
-        dpi=600
+    citation_references = get_paper_citation_references(
+        paper_citation_colors
     )
 
     # ----------------------------------------------------------------------
-    # Plot mapping
+    # A4-width citation boxes
     # ----------------------------------------------------------------------
 
-    for i, citation in enumerate(
-        sorted_citations
-    ):
+    page_width, figure_height = metadata_panel_size(0, 6)
+    margin_x = 0.3
+    content_width = page_width - 2 * margin_x
+    box_padding_x = 0.08
+    box_padding_y = 0.02
+    horizontal_gap = 0.06
+    vertical_gap = 0.04
+    line_height = 0.09
+    minimum_box_height = 0.18
+    fig = plt.figure(
+        figsize=(page_width, figure_height),
+        dpi=300,
+        facecolor='#e7e7e7'
+    )
+    ax = fig.add_axes([0, 0, 1, 1])
+    ax.set_xlim(0, page_width)
+    ax.set_ylim(0, figure_height)
+    ax.set_axis_off()
+    ax.set_facecolor('#e7e7e7')
 
-        color = paper_citation_colors[
-            citation
-        ]
+    fig.canvas.draw()
+    renderer = fig.canvas.get_renderer()
+    font_properties = FontProperties(size=6)
 
-        count = citation_to_count.get(
-            citation,
-            0
+    def text_width(text):
+        return renderer.get_text_width_height_descent(
+            text,
+            font_properties,
+            ismath=False
+        )[0] / fig.dpi
+
+    def wrap_label(label, max_width):
+        lines = []
+        current_line = ''
+
+        for word in label.split():
+            candidate = f'{current_line} {word}'.strip()
+            if text_width(candidate) <= max_width:
+                current_line = candidate
+                continue
+
+            if current_line:
+                lines.append(current_line)
+                current_line = ''
+
+            chunk = ''
+            for character in word:
+                candidate_chunk = chunk + character
+                if chunk and text_width(candidate_chunk) > max_width:
+                    lines.append(chunk)
+                    chunk = character
+                else:
+                    chunk = candidate_chunk
+            current_line = chunk
+
+        if current_line:
+            lines.append(current_line)
+
+        return lines or ['']
+
+    entries = []
+    max_line_width = 0
+    max_line_count = 1
+
+    for citation in sorted_citations:
+        count = citation_to_count.get(citation, 0)
+        reference = citation_references[citation]
+        label = f'{reference}. {citation} ({count:,})'
+        lines = wrap_label(
+            label,
+            content_width - 2 * box_padding_x
         )
+        max_line_width = max(
+            max_line_width,
+            *(text_width(line) for line in lines)
+        )
+        max_line_count = max(max_line_count, len(lines))
+        entries.append(
+            (
+                '\n'.join(lines),
+                paper_citation_colors[citation]
+            )
+        )
+
+    box_width = max_line_width + 2 * box_padding_x
+    box_height = max(
+        minimum_box_height,
+        max_line_count * line_height + 2 * box_padding_y
+    )
+    items_per_row = max(
+        1,
+        int(
+            (content_width + horizontal_gap)
+            / (box_width + horizontal_gap)
+        )
+    )
+    number_of_rows = (
+        (len(entries) + items_per_row - 1) // items_per_row
+    )
+    content_height = (
+        number_of_rows * box_height
+        + (number_of_rows - 1) * vertical_gap
+    )
+    first_row_y = (figure_height + content_height) / 2 - box_height
+
+    for index, (label, color) in enumerate(entries):
+        row = index // items_per_row
+        column = index % items_per_row
+        items_in_row = min(
+            items_per_row,
+            len(entries) - row * items_per_row
+        )
+        row_width = (
+            items_in_row * box_width
+            + (items_in_row - 1) * horizontal_gap
+        )
+        row_start_x = (page_width - row_width) / 2
+        x = row_start_x + column * (box_width + horizontal_gap)
+        y = first_row_y - row * (box_height + vertical_gap)
 
         ax.add_patch(
             plt.Rectangle(
-                (
-                    0,
-                    i - 0.4
-                ),
-                0.05,
-                0.8,
-                color=color,
-                ec='black',
-                lw=0.5
+                (x, y),
+                box_width,
+                box_height,
+                facecolor=color,
+                edgecolor='black',
+                linewidth=0.35
             )
         )
 
-        ax.text(
-            0.06,
-            i,
-            f'{citation} ({count:,})',
-            va='center',
-            ha='left',
-            fontsize=10
+        red, green, blue = matplotlib.colors.to_rgb(color)
+        text_color = (
+            'black'
+            if 0.2126 * red + 0.7152 * green + 0.0722 * blue > 0.55
+            else 'white'
         )
-
-    # ----------------------------------------------------------------------
-    # Formatting
-    # ----------------------------------------------------------------------
-
-    ax.set_title(
-        'Color Mapping for Paper Citations',
-        loc='left'
-    )
-
-    ax.set_yticks([])
-    ax.set_xticks([])
-
-    ax.set_xlim(
-        0,
-        1.0
-    )
-
-    ax.set_ylim(
-        -0.5,
-        len(sorted_citations) - 0.5
-    )
-
-    ax.spines['right'].set_visible(False)
-    ax.spines['top'].set_visible(False)
-    ax.spines['bottom'].set_visible(False)
-    ax.spines['left'].set_visible(False)
-
-    plt.tight_layout()
+        ax.text(
+            x + box_width / 2,
+            y + box_height / 2,
+            label,
+            ha='center',
+            va='center',
+            fontsize=6,
+            color=text_color
+        )
 
     # ----------------------------------------------------------------------
     # Save
     # ----------------------------------------------------------------------
 
-    plt.savefig(
+    fig.savefig(
         os.path.join(
             output_dir,
             '02_paper_citation_colors.png'
         ),
-        dpi=600,
-        bbox_inches='tight'
+        dpi=300,
+        transparent=False,
+        facecolor='#e7e7e7'
     )
 
-    plt.savefig(
+    fig.savefig(
         os.path.join(
             output_dir,
             '02_paper_citation_colors.pdf'
         ),
-        bbox_inches='tight'
+        transparent=False,
+        facecolor='#e7e7e7'
     )
 
-    plt.savefig(
+    fig.savefig(
         os.path.join(
             output_dir,
             '02_paper_citation_colors.svg'
         ),
-        bbox_inches='tight'
+        transparent=False,
+        facecolor='#e7e7e7'
     )
 
     plt.close(fig)
@@ -590,7 +765,8 @@ def plot_detailed_peptide_by_datasource(
     sns.set_theme(
         style='white',
         context='paper',
-        font_scale=1.5
+        font_scale=1.0,
+        rc=PLOT_FONT_CONFIG
     )
 
     # ----------------------------------------------------------------------
@@ -691,8 +867,8 @@ def plot_detailed_peptide_by_datasource(
     # ----------------------------------------------------------------------
 
     fig, ax = plt.subplots(
-        figsize=(14, 14),
-        dpi=600
+        figsize=metadata_panel_size(1, 3),
+        dpi=300
     )
 
     wedges, _ = ax.pie(
@@ -739,31 +915,30 @@ def plot_detailed_peptide_by_datasource(
 
         display_label = (
             f'{label_text}\n'
-            f'{value:,}\n'
-            f'{pct:.2f}%'
+            f'{value:,} ({pct:.2f}%)'
+        )
+
+        display_label_2 = (
+            f'{label_text}\n'
+            f'{value:,} ({pct:.2f}%)'
         )
 
         # --------------------------------------------------------------
         # >= 2% → internal label
         # --------------------------------------------------------------
 
-        if pct >= 2:
-
-            rotation = angle
-
-            if 90 < rotation < 270:
-                rotation += 180
+        if pct >= 100:
 
             ax.text(
-                0.65 * x,
-                0.65 * y,
+                0.6 * x,
+                0.6 * y,
                 display_label,
                 ha='center',
                 va='center',
-                fontsize=18,
-                fontweight='bold',
+                fontsize=6,
+                fontweight='normal',
                 color='white',
-                rotation=rotation,
+                rotation=0,
                 rotation_mode='anchor'
             )
 
@@ -774,14 +949,14 @@ def plot_detailed_peptide_by_datasource(
         else:
 
             ax.annotate(
-                display_label,
+                display_label_2,
                 xy=(
-                    x,
-                    y
+                    1.00 * x,
+                    1.00 * y
                 ),
                 xytext=(
-                    1.2 * x,
-                    1.2 * y
+                    1.35 * x,
+                    1.35 * y
                 ),
                 ha=(
                     'left'
@@ -789,12 +964,13 @@ def plot_detailed_peptide_by_datasource(
                     else 'right'
                 ),
                 va='center',
-                fontsize=14,
+                fontsize=6,
+                rotation=0,
                 arrowprops=dict(
                     arrowstyle='-',
                     color='black',
                     lw=1.2,
-                    shrinkA=10,
+                    shrinkA=0,
                     shrinkB=0
                 )
             )
@@ -818,8 +994,7 @@ def plot_detailed_peptide_by_datasource(
             output_dir,
             '03_detailed_peptide_by_datasource.png'
         ),
-        dpi=600,
-        bbox_inches='tight'
+        dpi=300
     )
 
     plt.savefig(
@@ -869,7 +1044,8 @@ def plot_peptide_by_datasource_by_orf_type(
     sns.set_theme(
         style='white',
         context='paper',
-        font_scale=1.5
+        font_scale=1.0,
+        rc=PLOT_FONT_CONFIG
     )
 
     # ----------------------------------------------------------------------
@@ -976,8 +1152,12 @@ def plot_peptide_by_datasource_by_orf_type(
     # ----------------------------------------------------------------------
 
     fig, ax = plt.subplots(
-        figsize=(16, 8),
-        dpi=600
+        figsize=metadata_panel_size(
+            2,
+            3,
+            width_fraction=COMPOSITE_THIRD_ROW_WIDTH_FRACTIONS[1]
+        ),
+        dpi=300
     )
 
     # ----------------------------------------------------------------------
@@ -1002,10 +1182,11 @@ def plot_peptide_by_datasource_by_orf_type(
         ),
         relative_totals.values,
         color='red',
-        linewidth=4,
+        linewidth=1,
         marker='o',
-        markersize=10,
+        markersize=3.5,
         markerfacecolor='white',
+        markeredgewidth=0.5,
         zorder=100
     )
 
@@ -1023,8 +1204,8 @@ def plot_peptide_by_datasource_by_orf_type(
             f'{int(total):,}',
             ha='center',
             va='bottom',
-            fontsize=10,
-            fontweight='bold'
+            fontsize=6,
+            fontweight='normal'
         )
 
     # ----------------------------------------------------------------------
@@ -1074,12 +1255,16 @@ def plot_peptide_by_datasource_by_orf_type(
                 ax.text(
                     bar_idx,
                     center_y,
-                    f'{int(count):,}',
+                    (
+                        f'{int(count) // 1_000:,}k'
+                        if count >= 1_000_000
+                        else f'{int(count):,}'
+                    ),
                     ha='center',
                     va='center',
-                    fontsize=10,
+                    fontsize=5,
                     color='white',
-                    fontweight='bold'
+                    fontweight='normal'
                 )
 
             cumulative += pct
@@ -1135,8 +1320,7 @@ def plot_peptide_by_datasource_by_orf_type(
             output_dir,
             '04_orf_type_relative_abundance.png'
         ),
-        dpi=600,
-        bbox_inches='tight'
+        dpi=300
     )
 
     plt.savefig(
@@ -1189,7 +1373,8 @@ def plot_peptide_by_datasource_by_annotation_score(
     sns.set_theme(
         style='white',
         context='paper',
-        font_scale=1.5
+        font_scale=1.0,
+        rc=PLOT_FONT_CONFIG
     )
 
     # ----------------------------------------------------------------------
@@ -1296,8 +1481,12 @@ def plot_peptide_by_datasource_by_annotation_score(
     # ----------------------------------------------------------------------
 
     fig, ax = plt.subplots(
-        figsize=(14, 8),
-        dpi=600
+        figsize=metadata_panel_size(
+            2,
+            3,
+            width_fraction=COMPOSITE_THIRD_ROW_WIDTH_FRACTIONS[0]
+        ),
+        dpi=300
     )
 
     # ----------------------------------------------------------------------
@@ -1322,11 +1511,11 @@ def plot_peptide_by_datasource_by_annotation_score(
         ),
         relative_totals.values,
         color='darkred',
-        linewidth=5,
+        linewidth=1,
         marker='o',
-        markersize=10,
+        markersize=3.5,
         markerfacecolor='white',
-        markeredgewidth=2,
+        markeredgewidth=0.5,
         zorder=100
     )
 
@@ -1344,8 +1533,8 @@ def plot_peptide_by_datasource_by_annotation_score(
             f'{int(total):,}',
             ha='center',
             va='bottom',
-            fontsize=11,
-            fontweight='bold'
+            fontsize=6,
+            fontweight='normal'
         )
 
     # ----------------------------------------------------------------------
@@ -1398,9 +1587,9 @@ def plot_peptide_by_datasource_by_annotation_score(
                     f'{int(count):,}',
                     ha='center',
                     va='center',
-                    fontsize=12,
+                    fontsize=5,
                     color='white',
-                    fontweight='bold'
+                    fontweight='normal'
                 )
 
             cumulative += pct
@@ -1412,7 +1601,8 @@ def plot_peptide_by_datasource_by_annotation_score(
     ax.set_title('')
 
     ax.set_xlabel(
-        'Annotation Score'
+        'Annotation Score',
+        labelpad=5
     )
 
     ax.set_ylabel(
@@ -1424,9 +1614,18 @@ def plot_peptide_by_datasource_by_annotation_score(
         110
     )
 
-    ax.tick_params(
-        axis='x',
-        rotation=0
+    x_tick_labels = [
+        tick_label.get_text().replace(
+            'Translational Evidence',
+            'Translational\nEvidence'
+        )
+        for tick_label in ax.get_xticklabels()
+    ]
+    ax.set_xticks(
+        ax.get_xticks(),
+        labels=x_tick_labels,
+        rotation=45,
+        ha='right'
     )
 
     # ----------------------------------------------------------------------
@@ -1459,8 +1658,7 @@ def plot_peptide_by_datasource_by_annotation_score(
             output_dir,
             '05_annotation_score_relative_abundance.png'
         ),
-        dpi=600,
-        bbox_inches='tight'
+        dpi=300
     )
 
     plt.savefig(
@@ -1588,7 +1786,8 @@ def plot_aa_orf_length_histogram(
     sns.set_theme(
         style='white',
         context='paper',
-        font_scale=1.5
+        font_scale=1.0,
+        rc=PLOT_FONT_CONFIG
     )
 
     # ----------------------------------------------------------------------
@@ -1691,8 +1890,8 @@ def plot_aa_orf_length_histogram(
     # ----------------------------------------------------------------------
 
     fig, ax = plt.subplots(
-        figsize=(16, 10),
-        dpi=600
+        figsize=metadata_panel_size(3, 3),
+        dpi=300
     )
 
     # ----------------------------------------------------------------------
@@ -1762,18 +1961,30 @@ def plot_aa_orf_length_histogram(
         ha='right',
         va='top',
         color='red',
-        fontsize=10,
-        fontweight='bold'
+        fontsize=6,
+        fontweight='normal'
     )
 
     # ----------------------------------------------------------------------
     # Formatting
     # ----------------------------------------------------------------------
 
-    ax.set_xlim(
-        0,
-        300
-    )
+    visible_lengths = tmp.loc[
+        tmp['aa_orf_length'] <= 300,
+        'aa_orf_length'
+    ]
+    if visible_lengths.empty:
+        x_axis_max = 50
+    else:
+        x_axis_max = min(
+            300,
+            max(
+                50,
+                int(np.ceil(visible_lengths.max() / 10) * 10)
+            )
+        )
+
+    ax.set_xlim(0, x_axis_max)
 
     ax.set_xlabel(
         'Amino Acid ORF Length'
@@ -1792,7 +2003,7 @@ def plot_aa_orf_length_histogram(
     ax.set_xticks(
         np.arange(
             0,
-            301,
+            x_axis_max + 1,
             10
         )
     )
@@ -1819,8 +2030,7 @@ def plot_aa_orf_length_histogram(
             output_dir,
             '07_aa_orf_length_histogram_stacked.png'
         ),
-        dpi=600,
-        bbox_inches='tight'
+        dpi=300
     )
 
     plt.savefig(
@@ -2028,7 +2238,7 @@ def plot_start_codon_nested_pie(
         )
 
         inner_labels.append(
-            f'{codon}\n{pct:.1f}%'
+            f'{codon} ({pct:.1f}%)'
         )
 
     # ----------------------------------------------------------------------
@@ -2036,8 +2246,8 @@ def plot_start_codon_nested_pie(
     # ----------------------------------------------------------------------
 
     fig, ax = plt.subplots(
-        figsize=(14, 14),
-        dpi=600
+        figsize=metadata_panel_size(4, 2),
+        dpi=300
     )
 
     # ----------------------------------------------------------------------
@@ -2060,15 +2270,15 @@ def plot_start_codon_nested_pie(
     # Inner ring
     # ----------------------------------------------------------------------
 
-    ax.pie(
+    inner_wedges, inner_texts = ax.pie(
         inner.values,
         radius=1.17,
         labels=inner_labels,
-        labeldistance=0.60,
+        labeldistance=1.55,
         colors=inner_colors,
         textprops=dict(
-            fontsize=16,
-            fontweight='bold',
+            fontsize=6,
+            fontweight='normal',
             color='black'
         ),
         wedgeprops=dict(
@@ -2076,6 +2286,13 @@ def plot_start_codon_nested_pie(
             edgecolor='black',
             linewidth=1
         )
+    )
+    add_pie_label_leaders(
+        ax,
+        inner_wedges,
+        inner_texts,
+        radius=1.35,
+        linewidth=0.5
     )
 
     # ----------------------------------------------------------------------
@@ -2109,8 +2326,7 @@ def plot_start_codon_nested_pie(
             output_dir,
             '08_start_codon_nested_pie.png'
         ),
-        dpi=600,
-        bbox_inches='tight'
+        dpi=300
     )
 
     plt.savefig(
@@ -2160,7 +2376,7 @@ def plot_start_codon_nested_pie_chothani(
             df['paper_citation']
             .astype(str)
             ==
-            'Chothani_et_al (2026)'
+            'Chothani et al (2026)'
         )
         &
         (
@@ -2170,6 +2386,13 @@ def plot_start_codon_nested_pie_chothani(
             'yes'
         )
     ].copy()
+
+    if tmp.empty:
+        print(
+            'Plot #9 skipped: no records for Chothani et al. (2026) '
+            'with primary_set=yes.'
+        )
+        return
 
     # ----------------------------------------------------------------------
     # Prepare start codon
@@ -2330,7 +2553,7 @@ def plot_start_codon_nested_pie_chothani(
         )
 
         inner_labels.append(
-            f'{codon}\n{pct:.1f}%'
+            f'{codon} ({pct:.1f}%)'
         )
 
     # ----------------------------------------------------------------------
@@ -2338,8 +2561,8 @@ def plot_start_codon_nested_pie_chothani(
     # ----------------------------------------------------------------------
 
     fig, ax = plt.subplots(
-        figsize=(14, 14),
-        dpi=600
+        figsize=metadata_panel_size(4, 2),
+        dpi=300
     )
 
     ax.pie(
@@ -2354,15 +2577,15 @@ def plot_start_codon_nested_pie_chothani(
         )
     )
 
-    ax.pie(
+    inner_wedges, inner_texts = ax.pie(
         inner.values,
         radius=1.17,
         labels=inner_labels,
-        labeldistance=0.60,
+        labeldistance=1.55,
         colors=inner_colors,
         textprops=dict(
-            fontsize=16,
-            fontweight='bold',
+            fontsize=6,
+            fontweight='normal',
             color='black'
         ),
         wedgeprops=dict(
@@ -2370,6 +2593,13 @@ def plot_start_codon_nested_pie_chothani(
             edgecolor='black',
             linewidth=1
         )
+    )
+    add_pie_label_leaders(
+        ax,
+        inner_wedges,
+        inner_texts,
+        radius=1.35,
+        linewidth=0.5
     )
 
     centre_circle = plt.Circle(
@@ -2395,8 +2625,7 @@ def plot_start_codon_nested_pie_chothani(
             output_dir,
             '09_chothani_start_codon_nested_pie.png'
         ),
-        dpi=600,
-        bbox_inches='tight'
+        dpi=300
     )
 
     plt.savefig(
@@ -2620,7 +2849,7 @@ def plot_start_codon_nested_pie_by_datasource(
             )
 
             inner_labels.append(
-                f'{codon}\n{pct:.1f}%'
+                f'{codon} ({pct:.1f}%)'
             )
 
         # --------------------------------------------------------------
@@ -2629,7 +2858,7 @@ def plot_start_codon_nested_pie_by_datasource(
 
         fig, ax = plt.subplots(
             figsize=(14, 14),
-            dpi=600
+            dpi=300
         )
 
         ax.pie(
@@ -2644,15 +2873,15 @@ def plot_start_codon_nested_pie_by_datasource(
             )
         )
 
-        ax.pie(
+        inner_wedges, inner_texts = ax.pie(
             inner.values,
             radius=1.17,
             labels=inner_labels,
-            labeldistance=0.60,
+            labeldistance=1.45,
             colors=inner_colors,
             textprops=dict(
-                fontsize=16,
-                fontweight='bold',
+                fontsize=20,
+                fontweight='normal',
                 color='black'
             ),
             wedgeprops=dict(
@@ -2660,6 +2889,13 @@ def plot_start_codon_nested_pie_by_datasource(
                 edgecolor='black',
                 linewidth=1
             )
+        )
+        add_pie_label_leaders(
+            ax,
+            inner_wedges,
+            inner_texts,
+            radius=1.35,
+            linewidth=0.8
         )
 
         centre_circle = plt.Circle(
@@ -2677,7 +2913,8 @@ def plot_start_codon_nested_pie_by_datasource(
         ax.set_title(
             f'Start Codon Distribution for {citation}',
             fontsize=20,
-            fontweight='bold'
+            fontweight='normal',
+            pad=40
         )
 
         plt.tight_layout()
@@ -2702,7 +2939,7 @@ def plot_start_codon_nested_pie_by_datasource(
                 output_dir,
                 f'10_start_codon_nested_pie_{safe_citation}.png'
             ),
-            dpi=600,
+            dpi=300,
             bbox_inches='tight'
         )
 
@@ -2731,7 +2968,8 @@ def plot_start_codon_nested_pie_by_datasource(
 
 def plot_paper_citation_overlap_heatmap(
     df,
-    output_dir
+    output_dir,
+    paper_citation_colors
 ):
 
     """
@@ -2767,7 +3005,8 @@ def plot_paper_citation_overlap_heatmap(
     citation_sequences = {}
 
     for citation, group in tmp.groupby(
-        'paper_citation'
+        'paper_citation',
+        observed=False
     ):
 
         citation_sequences[
@@ -2785,6 +3024,17 @@ def plot_paper_citation_overlap_heatmap(
     citations = sorted(
         citation_sequences.keys()
     )
+    citation_references = get_paper_citation_references(
+        paper_citation_colors
+    )
+    citation_reference_numbers = [
+        citation_references[str(citation)]
+        for citation in citations
+    ]
+    citation_colors = [
+        paper_citation_colors[str(citation)]
+        for citation in citations
+    ]
 
     matrix = pd.DataFrame(
         index=citations,
@@ -2869,8 +3119,8 @@ def plot_paper_citation_overlap_heatmap(
     # ----------------------------------------------------------------------
 
     fig, ax = plt.subplots(
-        figsize=(10, 8),
-        dpi=600
+        figsize=metadata_panel_size(4, 2),
+        dpi=300
     )
 
     sns.heatmap(
@@ -2895,16 +3145,95 @@ def plot_paper_citation_overlap_heatmap(
     # ----------------------------------------------------------------------
 
     ax.set_title('')
+    tick_positions = np.arange(len(citations)) + 0.5
+    ax.set_xticks(tick_positions)
+    ax.set_yticks(tick_positions)
+    ax.set_xticklabels([''] * len(citations))
+    ax.set_yticklabels([''] * len(citations))
+    ax.tick_params(
+        axis='x',
+        bottom=True,
+        top=False,
+        labelbottom=False,
+        length=0
+    )
+    ax.tick_params(
+        axis='y',
+        left=True,
+        right=False,
+        labelleft=False,
+        length=0
+    )
 
     ax.set_xlabel(
-        'Target datasource'
+        'Target datasource',
+        labelpad=14
     )
 
     ax.set_ylabel(
-        'Reference datasource'
+        'Reference datasource',
+        labelpad=14
     )
 
     plt.tight_layout()
+    fig.canvas.draw()
+    marker_size = min(
+        9,
+        ax.get_window_extent().width
+        * 72
+        / fig.dpi
+        / len(citations)
+        * 0.9
+    )
+    label_fontsize = min(5, marker_size * 0.6)
+    axes_extent = ax.get_window_extent()
+    marker_radius_pixels = marker_size * fig.dpi / 72 / 2 + 1
+    x_marker_offset = marker_radius_pixels / axes_extent.height
+    y_marker_offset = marker_radius_pixels / axes_extent.width
+
+    for axis in (ax.xaxis, ax.yaxis):
+        for tick, color, reference in zip(
+            axis.get_major_ticks(),
+            citation_colors,
+            citation_reference_numbers
+        ):
+            swatch = tick.tick1line
+            swatch.set_marker('s')
+            swatch.set_markersize(marker_size)
+            swatch.set_markerfacecolor(color)
+            swatch.set_markeredgecolor('black')
+            swatch.set_markeredgewidth(0.25)
+            swatch.set_clip_on(False)
+            if axis is ax.xaxis:
+                swatch.set_transform(ax.get_xaxis_transform())
+                swatch.set_data(
+                    [tick.get_loc()],
+                    [-x_marker_offset]
+                )
+            else:
+                swatch.set_transform(ax.get_yaxis_transform())
+                swatch.set_data(
+                    [-y_marker_offset],
+                    [tick.get_loc()]
+                )
+            marker_x, marker_y = swatch.get_transform().transform(
+                swatch.get_xydata()[0]
+            )
+            red, green, blue = matplotlib.colors.to_rgb(color)
+            text_color = (
+                'black'
+                if 0.2126 * red + 0.7152 * green + 0.0722 * blue > 0.55
+                else 'white'
+            )
+            fig.text(
+                marker_x / fig.bbox.width,
+                marker_y / fig.bbox.height,
+                str(reference),
+                ha='center',
+                va='center',
+                fontsize=label_fontsize,
+                color=text_color
+            )
 
     # ----------------------------------------------------------------------
     # Export
@@ -2915,8 +3244,7 @@ def plot_paper_citation_overlap_heatmap(
             output_dir,
             '11_paper_citation_overlap_heatmap.png'
         ),
-        dpi=600,
-        bbox_inches='tight'
+        dpi=300
     )
 
     plt.savefig(
@@ -3081,12 +3409,13 @@ def plot_amino_acid_distribution(
     sns.set_theme(
         style='white',
         context='paper',
-        font_scale=1.5
+        font_scale=1.0,
+        rc=PLOT_FONT_CONFIG
     )
 
     fig, ax = plt.subplots(
-        figsize=(14, 8),
-        dpi=600
+        figsize=metadata_panel_size(3, 3),
+        dpi=300
     )
 
     bottom = np.zeros(
@@ -3123,21 +3452,22 @@ def plot_amino_acid_distribution(
     # Total counts
     # ----------------------------------------------------------------------
 
+    if len(bottom) and bottom.max() > 0:
+        ax.set_ylim(0, bottom.max() * 1.35)
+
     for i, total_height in enumerate(
         bottom
     ):
-
-        if total_height > 0:
-
-            ax.text(
-                i,
-                total_height * 1.02,
-                f'{int(total_height):,}',
-                ha='center',
-                va='bottom',
-                color='black',
-                fontsize=8
-            )
+        ax.text(
+            i,
+            total_height * 1.02,
+            f'{int(total_height):,}',
+            ha='center',
+            va='bottom',
+            color='black',
+            fontsize=6,
+            rotation=90
+        )
 
     # ----------------------------------------------------------------------
     # Formatting
@@ -3146,11 +3476,24 @@ def plot_amino_acid_distribution(
     ax.set_title('')
 
     ax.set_xlabel(
-        'Amino Acid'
+        'Amino Acid Residue'
     )
 
     ax.set_ylabel(
         'Count'
+    )
+
+    def format_count(value, _):
+        if abs(value) >= 1_000_000:
+            formatted = f'{value / 1_000_000:.1f}'
+            return f'{formatted.rstrip("0").rstrip(".")}M'
+        if abs(value) >= 1_000:
+            formatted = f'{value / 1_000:.1f}'
+            return f'{formatted.rstrip("0").rstrip(".")}K'
+        return f'{value:.0f}'
+
+    ax.yaxis.set_major_formatter(
+        FuncFormatter(format_count)
     )
 
     ax.tick_params(
@@ -3171,8 +3514,7 @@ def plot_amino_acid_distribution(
             output_dir,
             '12_amino_acid_distribution_stacked.png'
         ),
-        dpi=600,
-        bbox_inches='tight'
+        dpi=300
     )
 
     plt.savefig(
@@ -3242,23 +3584,23 @@ def draw_flow(
     ]
 
     codes = [
-        Path.MOVETO,
+        MplPath.MOVETO,
 
-        Path.CURVE4,
-        Path.CURVE4,
-        Path.CURVE4,
+        MplPath.CURVE4,
+        MplPath.CURVE4,
+        MplPath.CURVE4,
 
-        Path.LINETO,
+        MplPath.LINETO,
 
-        Path.CURVE4,
-        Path.CURVE4,
-        Path.CURVE4,
+        MplPath.CURVE4,
+        MplPath.CURVE4,
+        MplPath.CURVE4,
 
-        Path.CLOSEPOLY
+        MplPath.CLOSEPOLY
     ]
 
     patch = PathPatch(
-        Path(
+        MplPath(
             verts,
             codes
         ),
@@ -3385,7 +3727,7 @@ def plot_alluvial_top4_excluded(
 
     fig, ax = plt.subplots(
         figsize=(18, 8),
-        dpi=600
+        dpi=300
     )
 
     # ----------------------------------------------------------------------
@@ -3417,7 +3759,7 @@ def plot_alluvial_top4_excluded(
 
                 color = 'lightgray'
 
-            rect = Rectangle(
+            rect = plt.Rectangle(
                 (
                     x - 0.05,
                     y0
@@ -3444,7 +3786,7 @@ def plot_alluvial_top4_excluded(
                     x - 0.07,
                     (y0 + y1) / 2,
                     str(cat),
-                    fontsize=8,
+                    fontsize=20,
                     ha='right',
                     va='center'
                 )
@@ -3455,7 +3797,7 @@ def plot_alluvial_top4_excluded(
                     x + 0.07,
                     (y0 + y1) / 2,
                     str(cat),
-                    fontsize=8,
+                    fontsize=20,
                     ha='left',
                     va='center'
                 )
@@ -3466,7 +3808,7 @@ def plot_alluvial_top4_excluded(
                     x,
                     (y0 + y1) / 2,
                     str(cat),
-                    fontsize=8,
+                    fontsize=20,
                     ha='center',
                     va='center'
                 )
@@ -3674,7 +4016,7 @@ def plot_alluvial_top4_excluded(
             'orf_type',
             'anotation_score'
         ],
-        fontsize=12
+        fontsize=20
     )
 
     ax.set_yticks([])
@@ -3693,7 +4035,7 @@ def plot_alluvial_top4_excluded(
             output_dir,
             '13_alluvial_top4_excluded.png'
         ),
-        dpi=600,
+        dpi=300,
         bbox_inches='tight'
     )
 
@@ -3845,7 +4187,7 @@ def plot_alluvial_tail5_excluded(
 
     fig, ax = plt.subplots(
         figsize=(18, 8),
-        dpi=600
+        dpi=300
     )
 
     # ----------------------------------------------------------------------
@@ -3877,7 +4219,7 @@ def plot_alluvial_tail5_excluded(
 
                 color = 'lightgray'
 
-            rect = Rectangle(
+            rect = plt.Rectangle(
                 (
                     x - 0.05,
                     y0
@@ -3900,7 +4242,7 @@ def plot_alluvial_tail5_excluded(
                     x - 0.07,
                     (y0 + y1) / 2,
                     str(cat),
-                    fontsize=8,
+                    fontsize=20,
                     ha='right',
                     va='center'
                 )
@@ -3911,7 +4253,7 @@ def plot_alluvial_tail5_excluded(
                     x + 0.07,
                     (y0 + y1) / 2,
                     str(cat),
-                    fontsize=8,
+                    fontsize=20,
                     ha='left',
                     va='center'
                 )
@@ -3922,7 +4264,7 @@ def plot_alluvial_tail5_excluded(
                     x,
                     (y0 + y1) / 2,
                     str(cat),
-                    fontsize=8,
+                    fontsize=20,
                     ha='center',
                     va='center'
                 )
@@ -4128,7 +4470,7 @@ def plot_alluvial_tail5_excluded(
             'orf_type',
             'anotation_score'
         ],
-        fontsize=12
+        fontsize=20
     )
 
     ax.set_yticks([])
@@ -4147,7 +4489,7 @@ def plot_alluvial_tail5_excluded(
             output_dir,
             '14_alluvial_tail5_excluded.png'
         ),
-        dpi=600,
+        dpi=300,
         bbox_inches='tight'
     )
 
@@ -4168,6 +4510,178 @@ def plot_alluvial_tail5_excluded(
     )
 
     plt.close(fig)
+
+
+def create_composite_figure(output_dir, others_band_geometry=None):
+    figure_dpi = 300
+    output_file = os.path.join(output_dir, 'figure_article.jpeg')
+
+    fig = plt.figure(
+        figsize=(
+            COMPOSITE_FIGURE_WIDTH_MM / 25.4,
+            COMPOSITE_FIGURE_HEIGHT_MM / 25.4
+        ),
+        dpi=figure_dpi,
+        facecolor='white'
+    )
+    grid = gridspec.GridSpec(
+        nrows=5,
+        ncols=6,
+        figure=fig,
+        height_ratios=COMPOSITE_GRID_HEIGHT_RATIOS,
+        hspace=COMPOSITE_GRID_HSPACE,
+        wspace=COMPOSITE_GRID_WSPACE
+    )
+    third_row = grid[2, :].subgridspec(
+        1,
+        2,
+        width_ratios=COMPOSITE_THIRD_ROW_WIDTH_RATIOS,
+        wspace=COMPOSITE_GRID_WSPACE
+    )
+    fig.subplots_adjust(
+        left=0.015,
+        right=0.985,
+        top=0.99,
+        bottom=0.01
+    )
+    fig.canvas.draw()
+
+    panels = [
+        (grid[0, :], '02_paper_citation_colors.png', None),
+        (grid[1, :3], '01_peptide_by_datasource.png', 'A'),
+        (grid[1, 3:], '03_detailed_peptide_by_datasource.png', 'B'),
+        (third_row[0], '05_annotation_score_relative_abundance.png', 'C'),
+        (third_row[1], '04_orf_type_relative_abundance.png', 'D'),
+        (grid[3, :3], '07_aa_orf_length_histogram_stacked.png', 'E'),
+        (grid[3, 3:], '12_amino_acid_distribution_stacked.png', 'F'),
+        (grid[4, :2], '08_start_codon_nested_pie.png', 'G'),
+        (grid[4, 2:4], '09_chothani_start_codon_nested_pie.png', 'H'),
+        (grid[4, 4:], '11_paper_citation_overlap_heatmap.png', 'I')
+    ]
+
+    panel_labels = []
+    panel_extents = {}
+    for location, filename, letter in panels:
+        image_path = os.path.join(output_dir, filename)
+        if not os.path.isfile(image_path):
+            raise FileNotFoundError(
+                f'Plot image not found: {image_path}'
+            )
+
+        ax = fig.add_subplot(location)
+        with Image.open(image_path) as source:
+            image = source.convert('RGBA')
+            if filename == '03_detailed_peptide_by_datasource.png':
+                panel_background = Image.new(
+                    'RGBA',
+                    image.size,
+                    '#9fb7c1'
+                )
+                image = Image.alpha_composite(
+                    panel_background,
+                    image
+                ).convert('RGB')
+            elif filename != '01_peptide_by_datasource.png':
+                white_background = Image.new(
+                    'RGBA',
+                    image.size,
+                    'white'
+                )
+                image = Image.alpha_composite(
+                    white_background,
+                    image
+                ).convert('RGB')
+
+        panel_extent = ax.get_window_extent()
+        panel_extents[filename] = panel_extent
+        expected_size = tuple(round(size) for size in panel_extent.size)
+        if any(
+            abs(actual - expected) > 1
+            for actual, expected in zip(image.size, expected_size)
+        ):
+            raise ValueError(
+                f'{filename} is {image.size} px; expected panel size '
+                f'{expected_size} px at {figure_dpi} dpi. '
+                'Regenerate the panel at its configured physical size.'
+            )
+
+        fig.figimage(
+            np.asarray(image),
+            xo=round(panel_extent.x0),
+            yo=round(panel_extent.y0),
+            origin='upper',
+            resize=False,
+            zorder=0
+        )
+        ax.set_axis_off()
+
+        if letter is not None:
+            label_x, label_y = fig.transFigure.inverted().transform(
+                ax.transAxes.transform((0.01, 0.98))
+            )
+            panel_labels.append((label_x, label_y, letter))
+
+    if others_band_geometry is not None:
+        source_extent = panel_extents['01_peptide_by_datasource.png']
+        target_extent = panel_extents['03_detailed_peptide_by_datasource.png']
+        figure_width, figure_height = fig.bbox.width, fig.bbox.height
+        source_points = [
+            (
+                (
+                    source_extent.x0 + x * source_extent.width
+                ) / figure_width,
+                (
+                    source_extent.y0 + y * source_extent.height
+                ) / figure_height
+            )
+            for x, y in others_band_geometry
+        ]
+        source_points.sort(key=lambda point: point[1], reverse=True)
+        band_vertices = [
+            source_points[0],
+            (
+                target_extent.x0 / figure_width,
+                target_extent.y1 / figure_height
+            ),
+            (
+                target_extent.x0 / figure_width,
+                target_extent.y0 / figure_height
+            ),
+            source_points[1]
+        ]
+        fig.add_artist(
+            Polygon(
+                band_vertices,
+                closed=True,
+                transform=fig.transFigure,
+                facecolor='#9fb7c1',
+                edgecolor='none',
+                alpha=0.35,
+                zorder=-1
+            )
+        )
+
+    for label_x, label_y, letter in panel_labels:
+        fig.text(
+            label_x,
+            label_y,
+            f'{letter})',
+            fontsize=6,
+            fontweight='normal',
+            ha='left',
+            va='top',
+            color='black'
+        )
+
+    fig.savefig(
+        output_file,
+        dpi=figure_dpi,
+        format='jpeg',
+        facecolor='white',
+        pil_kwargs={'quality': 95}
+    )
+    plt.close(fig)
+    print(f'Combined figure saved to: {output_file}')
 
 ##############################################################################
 # MAIN
@@ -4240,7 +4754,7 @@ def main():
     # PLOT #1
     # ----------------------------------------------------------------------
 
-    plot_peptide_by_datasource(
+    others_band_geometry = plot_peptide_by_datasource(
         df=df,
         output_dir=output_dir,
         paper_citation_colors=paper_citation_colors,
@@ -4358,7 +4872,8 @@ def main():
 
     plot_paper_citation_overlap_heatmap(
         df=df,
-        output_dir=output_dir
+        output_dir=output_dir,
+        paper_citation_colors=paper_citation_colors
     )
 
     print("Plot 12")
@@ -4394,6 +4909,11 @@ def main():
         output_dir=output_dir,
         paper_citation_colors=paper_citation_colors,
         min_orf_count=20000
+    )
+
+    create_composite_figure(
+        output_dir,
+        others_band_geometry=others_band_geometry
     )
 
 

@@ -56,6 +56,12 @@ with open(arquivo_entrada, "r", encoding="utf-8") as infile:
         classification = row[5]
         value = row[6]
 
+
+        print("ORF name:", orf_name)
+        print("NT sequence:", nt_orf_sequence)
+        print("Classification:", classification)
+        print("Value:", value)
+        print("-" * 80)
         # Convert the sequence to a number for comparison
         try:
             nt_orf_sequence_num = len(nt_orf_sequence)

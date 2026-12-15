@@ -2,6 +2,7 @@ import pandas as pd
 import os
 import sys
 import re
+from datetime import datetime
 
 
 # Adding the folder ../../util
@@ -231,6 +232,13 @@ kore_s6_path = "Table S6.xlsx"
 
 kore_s6_path = os.path.join(path_dataset, kore_s6_path)
 kore_s6 = pd.read_excel(kore_s6_path, header=3)
+
+def restore_gene_symbol(value):
+    if isinstance(value, (pd.Timestamp, datetime)):
+        return f"{value.strftime('%b').upper()} {value.day}"
+    return value
+
+kore_s6['Gene'] = kore_s6['Gene'].map(restore_gene_symbol).astype('string')
 
 kore_s6
 

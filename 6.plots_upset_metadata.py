@@ -4,11 +4,19 @@ import matplotlib.gridspec as gridspec
 import pandas as pd
 import numpy as np
 from itertools import combinations
+from matplotlib.ticker import FuncFormatter
 import json
 import argparse
 import os
 
+from pathlib import Path
+import matplotlib
+import matplotlib.font_manager as fm
 
+BASE_DIR = Path(__file__).resolve().parent
+FONT_DIR = BASE_DIR / "fonts"
+for font_path in FONT_DIR.glob("*.ttf"):
+    fm.fontManager.addfont(str(font_path))
 
 ##############################################################################
 # CONFIG
@@ -51,12 +59,31 @@ def load_experiment_data(input_path):
         'aa_orf_length': 'float32',
         'aa_orf_sequence': 'object'
     }
-    return pd.read_csv(input_path, sep=',', dtype=dtypes, low_memory=False)
+    df = pd.read_csv(input_path, sep=',', dtype=dtypes, low_memory=False)
+    df['paper_citation'] = df['paper_citation'].cat.rename_categories(
+        lambda x: x.replace('_', ' ')
+    )
+
+    return df
 
 def plot_upset(df, output_dir):
     """Generates and saves a custom UpSet plot."""
+    matplotlib.rcParams.update({
+        'font.family': 'Arial',
+        'font.size': 5,
+        'axes.titlesize': 5,
+        'axes.labelsize': 5,
+        'xtick.labelsize': 5,
+        'ytick.labelsize': 5,
+        'legend.fontsize': 5,
+        'legend.title_fontsize': 5,
+        'pdf.fonttype': 42,
+        'ps.fonttype': 42,
+        'svg.fonttype': 'none',
+    })
+
     # ---------------------------------------------------------------------
-    # 0) Input: upset_matrix e df com aa_orf_sequence + paper_citation
+    # 0) Input: upset_matrix and df with aa_orf_sequence + paper_citation
     # ---------------------------------------------------------------------
 
     # 1. Create a new DataFrame called upset_df_prep by selecting the 'aa_orf_sequence' and 'evidence' columns
@@ -69,24 +96,24 @@ def plot_upset(df, output_dir):
     # 5. Remove any leading or trailing whitespace from the 'evidence' column in df_exploded_evidence.
     df_exploded_evidence['evidence'] = df_exploded_evidence['evidence'].str.strip()
 
-    # Contar quantos valores serão substituídos
+    # Count how many values will be replaced
     n_vazio = (df_exploded_evidence['evidence'] == 'vazio').sum()
     n_nan_str = (df_exploded_evidence['evidence'].astype(str) == 'nan').sum()
     n_nan_real = df_exploded_evidence['evidence'].isna().sum()
 
     print(f"'vazio' -> {n_vazio}")
     print(f"'nan' (string) -> {n_nan_str}")
-    print(f"NaN real -> {n_nan_real}")
+    print(f"Actual NaN -> {n_nan_real}")
 
-    # Fazer a substituição
+    # Perform the replacement
     df_exploded_evidence['evidence'] = (
         df_exploded_evidence['evidence']
-        .replace(['vazio', 'nan'], 'No Evidence')
-        .fillna('No Evidence')
+        .replace(['vazio', 'nan', 'No Evidence'], 'Unspecified Evidence')
+        .fillna('Unspecified Evidence')
     )
 
     total = n_vazio + n_nan_str + n_nan_real
-    print(f"Total de valores substituídos: {total}")
+    print(f"Total values replaced: {total}")
 
     # 6. Drop duplicate rows based on the 'aa_orf_sequence' and 'evidence' columns in df_exploded_evidence.
     df_exploded_evidence = df_exploded_evidence.drop_duplicates(subset=['aa_orf_sequence', 'evidence'])
@@ -100,14 +127,14 @@ def plot_upset(df, output_dir):
         columns=df_exploded_evidence['evidence']
     )
 
-    # Converter contagens >1 para 1
+    # Convert counts greater than 1 to 1
     upset_matrix = (upset_matrix > 0).astype(int)
 
     del df_exploded_evidence
     del upset_df_prep
 
     # ---------------------------------------------------------------------
-    # 1) GERAR AS INTERSEÇÕES (SEM ZERADAS) — agora EXCLUSIVAS (exact match)
+    # 1) GENERATE THE INTERSECTIONS (WITHOUT EMPTY PATTERNS) - NOW EXCLUSIVE (exact match)
     # ---------------------------------------------------------------------
 
     sets = list(upset_matrix.columns)
@@ -115,8 +142,8 @@ def plot_upset(df, output_dir):
 
     intersection_sizes = {}
 
-    # Para cada possível padrão (linha), contamos o padrão exato
-    # (outra alternativa: iterar combos e exigir que a soma da linha == len(combo))
+    # For every possible pattern (row), count the exact pattern
+    # (alternative: iterate over combinations and require row sum == len(combo))
     patterns = upset_matrix.apply(lambda row: "".join(row.astype(str)), axis=1)
     pattern_counts = patterns.value_counts()
 
@@ -126,7 +153,7 @@ def plot_upset(df, output_dir):
             intersection_sizes[active_sets] = int(count)
 
     # ---------------------------------------------------------------------
-    # 2) ORDENAR: isoladas → múltiplas, sempre do maior para menor
+    # 2) SORT: singletons -> multiples, always from largest to smallest
     # ---------------------------------------------------------------------
 
     singletons = {k: v for k, v in intersection_sizes.items() if len(k) == 1}
@@ -138,9 +165,9 @@ def plot_upset(df, output_dir):
     sorted_intersections = sorted_singletons + sorted_multiples
 
     # ---------------------------------------------------------------------
-    # FILTRO: remover interseções com menos de 50 ocorrências
+    # FILTER: remove intersections with fewer than 50 occurrences
     # ---------------------------------------------------------------------
-    MIN_INTERSECTION = 50
+    MIN_INTERSECTION = 100
 
     sorted_intersections = [
         (sets_intersect, count)
@@ -155,19 +182,19 @@ def plot_upset(df, output_dir):
     # ---------------------------------------------------------------------
 
     singleton_sizes = {
-        list(k)[0]: v  # Extrai a string do frozenset (que tem apenas 1 elemento)
+        list(k)[0]: v  # Extract the string from the frozenset (which contains only one element)
         for k, v in singletons.items()
     }
 
-    # 2. Definir uma função de chave para ordenação:
-    # Se o conjunto estiver no singleton_sizes, use seu tamanho; senão, use 0 ou o tamanho total como fallback.
+    # 2. Define a sorting key function:
+    # If the set is in singleton_sizes, use its size; otherwise, use 0 or the total size as a fallback.
     def get_singleton_size(set_name):
-        # Se o conjunto (set_name) não tiver intersecção singleton (tamanho 0),
-        # ele retorna 0. Senão, retorna o tamanho exclusivo do singleton.
+        # If the set (set_name) has no singleton intersection (size 0),
+        # return 0. Otherwise, return the exclusive singleton size.
         return singleton_sizes.get(set_name, 0)
 
-    # 3. Ordenar a lista de conjuntos (sets) usando essa chave
-    # sets é ordenado do Menor singleton exclusivo para o Maior.
+    # 3. Sort the set list using this key
+    # sets is ordered from the smallest exclusive singleton to the largest.
     sets = sorted(sets, key=get_singleton_size, reverse=False)
     num_sets = len(sets)
 
@@ -176,66 +203,105 @@ def plot_upset(df, output_dir):
     color_dict = {set_name: colors[i] for i, set_name in enumerate(sets)}
 
     # ---------------------------------------------------------------------
-    # 4) LAYOUT DO GRID
+    # 4) GRID LAYOUT
     # ---------------------------------------------------------------------
 
-    fig = plt.figure(figsize=(50, 18))
+    fig_width_mm = 183
+    fig = plt.figure(figsize=(fig_width_mm / 25.4, 4.1))
     gs = gridspec.GridSpec(
-        6, 4,
-        width_ratios=[0.3, 5, 0.3, 0.3],
-        height_ratios=[1, 1, 0.8, 0.6, 0.6, 0.7],  # 2 tabelas
-        wspace=0.20, hspace=0.4
+        3, 2,
+        width_ratios=[0.3, 5],
+        height_ratios=[0.5, 0.2, 0.2],
+        wspace=0.25, hspace=0.06
     )
 
     ax_top = fig.add_subplot(gs[0, 1])
     ax_matrix = fig.add_subplot(gs[1, 1], sharex=ax_top)
-    ax_percent1 = fig.add_subplot(gs[2, 1])  # NOVA FAIXA DE PORCENTAGENS
+    ax_percent1 = fig.add_subplot(gs[2, 1])  # NEW PERCENTAGE BAND
     ax_left = fig.add_subplot(gs[1, 0], sharey=ax_matrix)
 
+    # Text in upper left
+    '''
+    ax_top.text(
+        -0.12, 1.12, 'a',
+        transform=ax_top.transAxes,
+        fontsize=5,
+        fontweight='bold',
+        va='top',
+        ha='right'
+    )
+    '''
     # ---------------------------------------------------------------------
-    # 5) BARRAS SUPERIORES
+    # 5) TOP BARS
     # ---------------------------------------------------------------------
 
-    x = np.arange(len(intersection_values))
+    COLUMN_SPACING = 0.2
+    COLUMN_WIDTH = 0.08
+    TOP_BAR_Y_MAX_MULTIPLIER = 1.1
+    x = np.arange(len(intersection_values)) * COLUMN_SPACING
+
+    def format_count(value):
+        value = float(value)
+        if abs(value) >= 1_000_000:
+            formatted = value / 1_000_000
+            return f"{formatted:.1f}".rstrip("0").rstrip(".") + "M"
+        if abs(value) >= 1_000:
+            formatted = value / 1_000
+            return f"{formatted:.1f}".rstrip("0").rstrip(".") + "k"
+        return str(int(value))
 
     ax_top.bar(
         x,
         intersection_values,
         color="skyblue",
         edgecolor="black",
-        linewidth=1.2
+        linewidth=0.7,
+        width=COLUMN_WIDTH
+    )
+    ax_top.set_yscale("log")
+    ax_top.set_ylim(
+        bottom=min(intersection_values) / 2,
+        top=max(intersection_values) * TOP_BAR_Y_MAX_MULTIPLIER
     )
 
     for xi, value in zip(x, intersection_values):
-        ax_top.text(
-            xi, value + max(intersection_values) * 0.005,
-            str(value),
+        ax_top.annotate(
+            f"{value:,}",
+            xy=(xi, value),
+            xytext=(0, 2),
+            textcoords="offset points",
             ha='center',
             va='bottom',
-            fontsize=8,
-            fontweight='normal'
+            fontsize=5,
+            fontweight='normal',
+            rotation=90
         )
 
-    ax_top.set_xlim(-0.5, len(intersection_values) - 0.5)
-    ax_top.margins(x=0.2)
+    ax_top.set_xlim(-COLUMN_SPACING, (len(intersection_values) - 1) * COLUMN_SPACING + COLUMN_SPACING)
+    ax_top.margins(x=0.1)
 
     ax_top.set_xticks([])
-    ax_top.set_ylabel("Quantidade")
-    ax_top.set_title("UpSet Plot — Intersecções", fontsize=14, fontweight="bold")
+    ax_top.set_ylabel("Count (log scale)", fontsize=5)
+    ax_top.yaxis.offsetText.set_visible(False)
+    ax_top.yaxis.set_major_formatter(
+        FuncFormatter(lambda value, pos: format_count(value))
+    )
+    ax_top.tick_params(axis='both', labelsize=5)
+    ax_top.set_title("Intersections of evidence categories across ncORFdb", fontsize=5)
     ax_top.spines[['right', 'top']].set_visible(False)
 
     # ---------------------------------------------------------------------
-    # 6) MATRIZ DE INTERSEÇÃO
+    # 6) INTERSECTION MATRIX
     # ---------------------------------------------------------------------
 
-    point_style = dict(s=150, edgecolor="black", linewidth=1.1)
+    point_style = dict(s=35, edgecolor="black", linewidth=0.7)
 
     for i, (intersect_sets, _) in enumerate(sorted_intersections):
         y_positions = []
         for j, s in enumerate(sets):
             if s in intersect_sets:
                 ax_matrix.scatter(
-                    i, j,
+                    i * COLUMN_SPACING, j,
                     color=color_dict[s],
                     zorder=10,
                     **point_style
@@ -244,10 +310,10 @@ def plot_upset(df, output_dir):
 
         if len(y_positions) > 1:
             ax_matrix.plot(
-                [i, i],
+                [i * COLUMN_SPACING, i * COLUMN_SPACING],
                 [min(y_positions), max(y_positions)],
                 color="black",
-                linewidth=2,
+                linewidth=0.7,
                 zorder=5
             )
 
@@ -256,10 +322,11 @@ def plot_upset(df, output_dir):
     ax_matrix.spines[['right', 'top', 'left']].set_visible(False)
     ax_matrix.xaxis.tick_bottom()
     ax_matrix.yaxis.tick_right()
+    ax_matrix.tick_params(axis='y', right=False, labelright=False)
     ax_matrix.invert_yaxis()
 
     # ---------------------------------------------------------------------
-    # 7) BARRAS LATERAIS
+    # 7) SIDE BARS
     # ---------------------------------------------------------------------
 
     y = np.arange(len(sets))
@@ -276,42 +343,49 @@ def plot_upset(df, output_dir):
         scaled_values,
         color=colors,
         edgecolor="black",
-        linewidth=1.2
+        linewidth=0.7,
+        height=0.55
     )
 
     for yi, real_value  in zip(y, values):
-        ax_left.text(
-            scaled_values[yi] * 1.01,
-            yi,
-            f"{real_value}",
+        ax_left.annotate(
+            format_count(real_value),
+            xy=(scaled_values[yi], yi),
+            xytext=(-3, 0),
+            textcoords='offset points',
             va='center',
             ha='right',
-            fontsize=9,
+            fontsize=5,
             fontweight='normal'
         )
 
     ax_left.set_yticks(y)
-    ax_left.set_yticklabels(sets, fontsize=11)
+    ax_left.set_yticklabels(sets, fontsize=5)
+    ax_left.set_xticks([])
     ax_left.yaxis.tick_right()
+    ax_left.tick_params(axis='both', labelsize=5)
 
-    ax_left.set_xlabel("Tamanho do conjunto")
+    ax_left.set_xlabel("Dataset Size", fontsize=5)
     ax_left.invert_yaxis()
     ax_left.spines[['right', 'top', 'left']].set_visible(False)
 
-    ### Função de mostrar o texto numérico
+    ### Function for displaying numeric text
 
     def format_number(x):
         if x == 0:
             return "0"
-        if abs(x) >= 1:
-            return str(int(x))          # 1, 10, 100 → inteiro
-        return f"{x:.2f}".rstrip("0").rstrip(".")
+        if x <= 1:
+            return f"{x:.2f}"
+        formatted = f"{x:.1f}"
+        if float(x).is_integer():
+            return formatted[:-2]
+        return formatted
 
     # ---------------------------------------------------------------------
-    # 8) FAIXA DE PORCENTAGENS — usando interseções EXATAS (mesma lógica do UpSet)
+    # 8) PERCENTAGE BAND - using EXACT intersections (same UpSet logic)
     # ---------------------------------------------------------------------
 
-    # dataframe auxiliar: ORF x paper
+    # Auxiliary dataframe: ORF x paper
     df_aux = df[['aa_orf_sequence', 'paper_citation']].drop_duplicates()
     df_aux = df_aux[df_aux['aa_orf_sequence'].isin(upset_matrix.index)]
 
@@ -319,83 +393,91 @@ def plot_upset(df, output_dir):
 
     percent_by_intersection = []
 
-    # Se você usou o método "pattern_counts" acima, sorted_intersections já vem como exclusivo.
-    # Ainda assim, vamos garantir a máscara exata por segurança:
+    # If you used the "pattern_counts" method above, sorted_intersections is already exclusive.
+    # Still, ensure the exact mask is used for safety:
     for intersect_sets, count in sorted_intersections:
         active_cols = list(intersect_sets)
         r = len(active_cols)
 
-        # máscara EXATA: tem todas as colunas ativas e NÃO tem mais nenhuma (soma da linha == r)
+        # EXACT mask: contains all active columns and no additional columns (row sum == r)
         if r == 0:
-            # caso raro: interseção vazia (não esperamos), tratar como vazio
+            # Rare case: empty intersection (not expected); treat as empty
             selected_orfs = []
         else:
             mask = (upset_matrix[active_cols].all(axis=1)) & (upset_matrix.sum(axis=1) == r)
             selected_orfs = upset_matrix.index[mask]
 
-        # subset das ORFs na matriz ORF x paper
+        # Subset of ORFs in the ORF x paper matrix
         subset = pc_matrix.loc[pc_matrix.index.isin(selected_orfs)]
 
         if len(selected_orfs) == 0:
             row = pd.Series(0.0, index=pc_matrix.columns)
         else:
-            # número de ORFs da interseção presentes em cada paper
+            # Number of intersection ORFs present in each paper
             counts = subset.sum(axis=0)
 
-            # porcentagem em relação às ORFs da interseção
+            # Percentage relative to the intersection ORFs
             row = (counts / len(selected_orfs) * 100).round(2)
 
         percent_by_intersection.append(row)
 
     percent_df = pd.DataFrame(percent_by_intersection).T.fillna(0.0)
 
-    # --- plotar o texto ---
+    # --- plot the text ---
+    num_papers, num_intersections = percent_df.shape
+    ax_percent1.set_xlim(0, num_intersections * COLUMN_SPACING)
+    ax_percent1.set_ylim(0, num_papers)
+
+    for column in range(1, num_intersections, 2):
+        ax_percent1.axvspan(
+            column * COLUMN_SPACING,
+            (column + 1) * COLUMN_SPACING,
+            facecolor='#F2F2F2',
+            edgecolor='none',
+            zorder=0
+        )
+
     ax_percent1.set_axis_off()
 
-    num_papers, num_intersections = percent_df.shape
-
     ax_percent1.text(
-        num_intersections / 2,
+        num_intersections * COLUMN_SPACING / 2,
         num_papers + 0.3,
-        "Author",
+        "Source contributions",
         ha='center',
         va='bottom',
-        fontsize=12,
-        fontweight='bold'
+        fontsize=5,
+        fontweight='normal'
     )
 
     for i, paper in enumerate(percent_df.index):
         for j in range(num_intersections):
             value = percent_df.iloc[i, j]
             ax_percent1.text(
-                j + 0.5,
+                j * COLUMN_SPACING + COLUMN_SPACING / 2,
                 num_papers - i - 0.5,
                 format_number(value),
                 ha='center',
                 va='center',
-                fontsize=9
+                fontsize=5
             )
 
-    # labels dos papers à esquerda
+    # Paper labels on the left
     for i, paper in enumerate(percent_df.index):
         ax_percent1.text(
-            -0.5,
+            -COLUMN_SPACING / 2,
             num_papers - i - 0.5,
             paper,
             ha='right',
             va='center',
-            fontsize=9,
-            fontweight='bold'
+            fontsize=5,
+            fontweight='normal'
         )
 
-    ax_percent1.set_xlim(0, num_intersections)
-    ax_percent1.set_ylim(0, num_papers)
-
     # ---------------------------------------------------------------------
-    # 8) FAIXA DE PORCENTAGENS — usando interseções EXATAS (mesma lógica do UpSet)
+    # 8) PERCENTAGE BAND - using EXACT intersections (same UpSet logic)
     # ---------------------------------------------------------------------
 
-    # dataframe auxiliar: ORF x paper
+    # Auxiliary dataframe: ORF x paper
     df_aux = df[['aa_orf_sequence', 'orf_type']].drop_duplicates()
     df_aux = df_aux[df_aux['aa_orf_sequence'].isin(upset_matrix.index)]
 
@@ -403,30 +485,30 @@ def plot_upset(df, output_dir):
 
     percent_by_intersection = []
 
-    # Se você usou o método "pattern_counts" acima, sorted_intersections já vem como exclusivo.
-    # Ainda assim, vamos garantir a máscara exata por segurança:
+    # If you used the "pattern_counts" method above, sorted_intersections is already exclusive.
+    # Still, ensure the exact mask is used for safety:
     for intersect_sets, count in sorted_intersections:
         active_cols = list(intersect_sets)
         r = len(active_cols)
 
-        # máscara EXATA: tem todas as colunas ativas e NÃO tem mais nenhuma (soma da linha == r)
+        # EXACT mask: contains all active columns and no additional columns (row sum == r)
         if r == 0:
-            # caso raro: interseção vazia (não esperamos), tratar como vazio
+            # Rare case: empty intersection (not expected); treat as empty
             selected_orfs = []
         else:
             mask = (upset_matrix[active_cols].all(axis=1)) & (upset_matrix.sum(axis=1) == r)
             selected_orfs = upset_matrix.index[mask]
 
-        # subset das ORFs na matriz ORF x paper
+        # Subset of ORFs in the ORF x paper matrix
         subset = pc_matrix.loc[pc_matrix.index.isin(selected_orfs)]
 
         if len(selected_orfs) == 0:
             row = pd.Series(0.0, index=pc_matrix.columns)
         else:
-            # número de ORFs da interseção presentes em cada paper
+            # Number of intersection ORFs present in each paper
             counts = subset.sum(axis=0)
 
-            # porcentagem em relação às ORFs da interseção
+            # Percentage relative to the intersection ORFs
             row = (counts / len(selected_orfs) * 100).round(2)
 
         percent_by_intersection.append(row)
@@ -434,31 +516,44 @@ def plot_upset(df, output_dir):
     percent_df = pd.DataFrame(percent_by_intersection).T.fillna(0.0)
 
     # ---------------------------------------------------------------------
-    # 8.1) HEATMAP POR COLUNA (em vez de texto)
+    # 8.1) COLUMN HEATMAP (instead of text)
     # ---------------------------------------------------------------------
     from matplotlib.colors import LinearSegmentedColormap
 
-    # --- preparar cmap branco -> azul ---
+    # --- prepare the white -> blue colormap ---
     cmap = LinearSegmentedColormap.from_list("white_blue", ["#FFFFFF", "#1f77b4"])
 
-    # --- converter para numpy ---
+    # --- convert to numpy ---
     data = percent_df.values.astype(float)  # shape: (n_papers, n_intersections)
 
-    # --- normalização por coluna (0..1) ---
-    # adiciona epsilon para evitar divisão por zero
+    # --- normalize by column (0..1) ---
+    # Add epsilon to avoid division by zero
     col_max = data.max(axis=0, keepdims=True)
     col_max_safe = col_max.copy()
-    col_max_safe[col_max_safe == 0] = 1.0  # evita div/0 mantendo col 0 como zeros
-    col_norm = data / col_max_safe  # valores entre 0 e 1 por coluna
+    col_max_safe[col_max_safe == 0] = 1.0  # avoid division by zero while keeping zero columns as zeros
+    col_norm = data / col_max_safe  # values between 0 and 1 per column
 
 
     # ---------------------------------------------------------------------
-    # 9) FINALIZAÇÃO
+    # 9) FINALIZATION
     # ---------------------------------------------------------------------
-    plt.tight_layout(rect=[0, 0, 1, 0.97])
+    fig.subplots_adjust(
+        left=0.07,
+        right=0.97,
+        top=0.90,
+        bottom=0.08
+    )
+
+    source_position = ax_percent1.get_position()
+    ax_percent1.set_position([
+        source_position.x0,
+        source_position.y0 - 0.02,
+        source_position.width,
+        source_position.height
+    ])
     
-    output_file = os.path.join(output_dir, "upset_metadata_plot.png")
-    plt.savefig(output_file, dpi=300, bbox_inches='tight')
+    output_file = os.path.join(output_dir, "upset_metadata_plot.jpeg")
+    plt.savefig(output_file, dpi=300, format='jpeg')
     plt.close(fig)
     print(f"✅ Plot saved to: {output_file}")
 
