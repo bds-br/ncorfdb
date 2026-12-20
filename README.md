@@ -8,7 +8,7 @@
 # ncORFdb: A Central Database and Benchmarking Framework for Human Non-canonical ORFs
 
 <p align="center">
-  <img src="images/ncORFdb - Graphical Abstract_Final.jpeg"
+  <img src="images/ncorfdb_graphical_abstract.jpeg"
        alt="ncORFdb Graphical Abstract"
        width="100%">
 </p>
