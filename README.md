@@ -27,7 +27,7 @@
 </p>
 
 <p align="center">
-  <a href="https://ncorfdb.rfi.ac.uk/"><strong>🌐 Explore ncORFdb</strong></a>
+  <a href="https://ncorfdb.rfi.ac.uk/"  target="_blank"><strong>🌐 Explore ncORFdb</strong></a>
 </p>
 
 ---
@@ -51,7 +51,7 @@ The platform provides a centralized environment to explore, search, filter, visu
 | 2,373,354 | Integrated ncORF records |
 | 1,716,842 | Unique, non-redundant ncORFs |
 | 9 | Integrated public data sources |
-| 7 | Computational prediction tools benchmarked |
+| 6 | Computational prediction tools benchmarked |
 
 ## Key Features
 
@@ -71,7 +71,6 @@ Rather than simply merging existing annotations, ncORFdb preserves source-specif
 
 The harmonized records include:
 
-- Genomic coordinates and sequence information.
 - Nucleotide and amino acid sequences.
 - ORF biotype and transcript context.
 - Evidence category and supporting information.
