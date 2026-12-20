@@ -555,28 +555,29 @@ def plot_paper_citation_colors(
     # ----------------------------------------------------------------------
 
     page_width, figure_height = metadata_panel_size(0, 6)
-    margin_x = 0.3
+    margin_x = 0.01
+    bottom_margin = 0.01
     content_width = page_width - 2 * margin_x
     box_padding_x = 0.08
     box_padding_y = 0.02
-    horizontal_gap = 0.06
-    vertical_gap = 0.04
-    line_height = 0.09
+    horizontal_gap = 0.03
+    vertical_gap = 0.03
+    line_height = 0.14
     minimum_box_height = 0.18
     fig = plt.figure(
         figsize=(page_width, figure_height),
         dpi=300,
-        facecolor='#e7e7e7'
+        facecolor='#f0f0f0'
     )
     ax = fig.add_axes([0, 0, 1, 1])
     ax.set_xlim(0, page_width)
     ax.set_ylim(0, figure_height)
     ax.set_axis_off()
-    ax.set_facecolor('#e7e7e7')
+    ax.set_facecolor('#f0f0f0')
 
     fig.canvas.draw()
     renderer = fig.canvas.get_renderer()
-    font_properties = FontProperties(size=6)
+    font_properties = FontProperties(size=8)
 
     def text_width(text):
         return renderer.get_text_width_height_descent(
@@ -615,8 +616,12 @@ def plot_paper_citation_colors(
         return lines or ['']
 
     entries = []
-    max_line_width = 0
     max_line_count = 1
+    items_per_row = min(3, len(sorted_citations)) if sorted_citations else 1
+    box_width = (
+        content_width - (items_per_row - 1) * horizontal_gap
+    ) / items_per_row
+    label_max_width = box_width - 2 * box_padding_x
 
     for citation in sorted_citations:
         count = citation_to_count.get(citation, 0)
@@ -624,11 +629,7 @@ def plot_paper_citation_colors(
         label = f'{reference}. {citation} ({count:,})'
         lines = wrap_label(
             label,
-            content_width - 2 * box_padding_x
-        )
-        max_line_width = max(
-            max_line_width,
-            *(text_width(line) for line in lines)
+            label_max_width
         )
         max_line_count = max(max_line_count, len(lines))
         entries.append(
@@ -638,68 +639,78 @@ def plot_paper_citation_colors(
             )
         )
 
-    box_width = max_line_width + 2 * box_padding_x
     box_height = max(
         minimum_box_height,
         max_line_count * line_height + 2 * box_padding_y
     )
-    items_per_row = max(
-        1,
-        int(
-            (content_width + horizontal_gap)
-            / (box_width + horizontal_gap)
-        )
-    )
     number_of_rows = (
         (len(entries) + items_per_row - 1) // items_per_row
+        if entries
+        else 0
     )
+    rows_with_base_entries, rows_with_extra_entry = divmod(
+        len(entries),
+        number_of_rows
+    ) if number_of_rows else (0, 0)
+    row_sizes = [
+        rows_with_base_entries + (row < rows_with_extra_entry)
+        for row in range(number_of_rows)
+    ]
     content_height = (
         number_of_rows * box_height
-        + (number_of_rows - 1) * vertical_gap
+        + max(0, number_of_rows - 1) * vertical_gap
     )
-    first_row_y = (figure_height + content_height) / 2 - box_height
+    available_box_height = (
+        figure_height
+        - 2 * bottom_margin
+        - max(0, number_of_rows - 1) * vertical_gap
+    ) / number_of_rows if number_of_rows else 0
+    if number_of_rows and available_box_height >= box_height:
+        box_height = available_box_height
+        first_row_y = figure_height - bottom_margin - box_height
+    elif number_of_rows:
+        first_row_y = (figure_height + content_height) / 2 - box_height
+    else:
+        first_row_y = 0
 
-    for index, (label, color) in enumerate(entries):
-        row = index // items_per_row
-        column = index % items_per_row
-        items_in_row = min(
-            items_per_row,
-            len(entries) - row * items_per_row
-        )
-        row_width = (
-            items_in_row * box_width
-            + (items_in_row - 1) * horizontal_gap
-        )
-        row_start_x = (page_width - row_width) / 2
-        x = row_start_x + column * (box_width + horizontal_gap)
+    entry_index = 0
+    for row, items_in_row in enumerate(row_sizes):
+        box_width = (
+            content_width - (items_in_row - 1) * horizontal_gap
+        ) / items_in_row
         y = first_row_y - row * (box_height + vertical_gap)
 
-        ax.add_patch(
-            plt.Rectangle(
-                (x, y),
-                box_width,
-                box_height,
-                facecolor=color,
-                edgecolor='black',
-                linewidth=0.35
-            )
-        )
+        for column in range(items_in_row):
+            label, color = entries[entry_index]
+            entry_index += 1
+            x = margin_x + column * (box_width + horizontal_gap)
 
-        red, green, blue = matplotlib.colors.to_rgb(color)
-        text_color = (
-            'black'
-            if 0.2126 * red + 0.7152 * green + 0.0722 * blue > 0.55
-            else 'white'
-        )
-        ax.text(
-            x + box_width / 2,
-            y + box_height / 2,
-            label,
-            ha='center',
-            va='center',
-            fontsize=6,
-            color=text_color
-        )
+            ax.add_patch(
+                plt.Rectangle(
+                    (x, y),
+                    box_width,
+                    box_height,
+                    facecolor=color,
+                    edgecolor='black',
+                    linewidth=0.35
+                )
+            )
+
+            red, green, blue = matplotlib.colors.to_rgb(color)
+            text_color = (
+                'black'
+                if 0.2126 * red + 0.7152 * green + 0.0722 * blue > 0.55
+                else 'white'
+            )
+            ax.text(
+                x + box_width / 2,
+                y + box_height / 2,
+                label,
+                ha='center',
+                va='center',
+                fontsize=8,
+                color=text_color
+            )
 
     # ----------------------------------------------------------------------
     # Save
@@ -712,7 +723,7 @@ def plot_paper_citation_colors(
         ),
         dpi=300,
         transparent=False,
-        facecolor='#e7e7e7'
+        facecolor='#f0f0f0'
     )
 
     fig.savefig(
@@ -721,7 +732,7 @@ def plot_paper_citation_colors(
             '02_paper_citation_colors.pdf'
         ),
         transparent=False,
-        facecolor='#e7e7e7'
+        facecolor='#f0f0f0'
     )
 
     fig.savefig(
@@ -730,7 +741,7 @@ def plot_paper_citation_colors(
             '02_paper_citation_colors.svg'
         ),
         transparent=False,
-        facecolor='#e7e7e7'
+        facecolor='#f0f0f0'
     )
 
     plt.close(fig)
@@ -4575,7 +4586,16 @@ def create_composite_figure(output_dir, others_band_geometry=None):
                 panel_background = Image.new(
                     'RGBA',
                     image.size,
-                    '#9fb7c1'
+                    (159, 183, 193, round(255 * 0.35))
+                )
+                white_background = Image.new(
+                    'RGBA',
+                    image.size,
+                    'white'
+                )
+                panel_background = Image.alpha_composite(
+                    white_background,
+                    panel_background
                 )
                 image = Image.alpha_composite(
                     panel_background,
