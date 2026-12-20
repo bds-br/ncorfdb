@@ -1,0 +1,124 @@
+
+<p align="center">
+  <img src="https://ncorfdb.zaphod-dev.rfi.ac.uk/assets/images/logos/logo%20ncORFdb.png"
+       alt="ncORFdb Logo"
+       width="50%">
+</p>
+
+# ncORFdb: A Central Database and Benchmarking Framework for Human Non-canonical ORFs
+
+<p align="center">
+  <img src="images/ncORFdb - Graphical Abstract_Final.jpeg"
+       alt="ncORFdb Graphical Abstract"
+       width="100%">
+</p>
+
+<p align="center">
+  <strong>Centralizing, harmonizing, and benchmarking the human non-canonical ORF landscape.</strong>
+</p>
+
+<p align="center">
+  <a href="https://ncorfdb.rfi.ac.uk/">
+    <img src="https://img.shields.io/badge/Database-ncORFdb-blue?style=for-the-badge" alt="Database">
+  </a>
+  <img src="https://img.shields.io/badge/Records-2.37M-green?style=for-the-badge" alt="Records">
+  <img src="https://img.shields.io/badge/Unique%20ncORFs-1.72M-orange?style=for-the-badge" alt="Unique ncORFs">
+  <img src="https://img.shields.io/badge/Data%20Sources-9-purple?style=for-the-badge" alt="Data Sources">
+</p>
+
+<p align="center">
+  <a href="https://ncorfdb.rfi.ac.uk/"><strong>🌐 Explore ncORFdb</strong></a>
+</p>
+
+---
+
+## Overview
+
+**ncORFdb** is an open-source central database and benchmarking framework for human non-canonical open reading frames (ncORFs).
+
+The discovery of widespread translation beyond canonical protein-coding sequences has revealed an expanded coding potential of the human transcriptome. However, the interpretation of these findings remains challenging due to fragmented annotations, heterogeneous evidence standards, and limited comparability among computational prediction tools.
+
+ncORFdb addresses these challenges by integrating data from multiple public databases and studies into a unified, harmonized, and provenance-preserving resource.
+
+The platform provides a centralized environment to explore, search, filter, visualize, and download human ncORF annotations, while enabling systematic evaluation of computational prediction tools against complementary datasets and experimentally supported evidence.
+
+**Website:** https://ncorfdb.rfi.ac.uk/
+
+## Database at a Glance
+
+| Metric | Description |
+|---|---|
+| 2,373,354 | Integrated ncORF records |
+| 1,716,842 | Unique, non-redundant ncORFs |
+| 9 | Integrated public data sources |
+| 7 | Computational prediction tools benchmarked |
+
+## Key Features
+
+- **Centralized data integration:** Integration of human ncORF records from nine public databases and studies.
+- **Standardized annotation:** Harmonized metadata covering genomic coordinates, nucleotide and amino acid sequences, ORF biotypes, evidence categories, and tissue or cell context.
+- **Preserved data provenance:** Retention of original source-specific identifiers and annotations, ensuring traceability and reproducibility.
+- **Evidence-aware classification:** Organization of evidence into computational prediction, ribosome profiling, mass spectrometry-based peptide detection, and literature curation.
+- **Interactive exploration:** Search, browse, filter, and visualize ncORF records through the web interface.
+- **Standardized data access:** Download ncORF records in standardized formats for downstream analyses.
+- **Computational benchmarking:** Systematic evaluation and comparison of state-of-the-art ncORF prediction tools.
+
+## Data Integration and Harmonization
+
+ncORFdb integrates data from nine public sources, applying a standardized curation and harmonization workflow.
+
+Rather than simply merging existing annotations, ncORFdb preserves source-specific information while providing a common metadata structure that enables cross-resource comparisons and evidence interpretation.
+
+The harmonized records include:
+
+- Genomic coordinates and sequence information.
+- Nucleotide and amino acid sequences.
+- ORF biotype and transcript context.
+- Evidence category and supporting information.
+- Tissue and cell context, when available.
+- Original database identifiers and source annotations.
+
+## Benchmarking Framework
+
+ncORFdb incorporates a benchmarking framework to assess the performance and generalizability of seven state-of-the-art computational ncORF prediction tools.
+
+Two complementary experiments were established:
+
+**Experiment I — Cross-tool evaluation**
+
+Comparative assessment of prediction tools using their original published test datasets, examining predictive performance, positive and negative classifications, and consistency across different datasets and evaluation pipelines.
+
+**Experiment II — Experimental evidence-based evaluation**
+
+Assessment of the ability of prediction tools to recover experimentally supported ncORFs curated in the community-driven TransCODE human catalog.
+
+Together, these experiments provide complementary perspectives on predictive performance, generalizability, and the limitations of current ncORF prediction approaches.
+
+## Access and Data Availability
+
+The ncORFdb platform is freely accessible:
+
+**https://ncorfdb.rfi.ac.uk/**
+
+Users can explore the database, search and filter records, visualize annotations, and download available datasets.
+
+This GitHub repository provides the associated resources, documentation, and materials for reproducible research.
+
+## Citation
+
+If you use ncORFdb in your research, please cite the associated publication:
+
+*ncORFdb: A central database and benchmarking framework for human non-canonical ORFs.*
+
+[Add publication DOI and citation details here.]
+
+## Keywords
+
+ncORFs · non-canonical ORFs · small ORFs · microproteins · dark proteome · translons · non-coding RNAs · proteogenomics · bioinformatics · computational benchmarking
+
+---
+
+<p align="center">
+  <strong>ncORFdb</strong><br>
+  Bringing structure, evidence, and reproducibility to human ncORF research.
+</p>
