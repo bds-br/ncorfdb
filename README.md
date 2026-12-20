@@ -8,7 +8,7 @@
 # ncORFdb: A Central Database and Benchmarking Framework for Human Non-canonical ORFs
 
 <p align="center">
-  <img src="images/ncorfdb_graphical_abstract.jpeg"
+  <img src="ncorfdb_graphical_abstract.jpeg"
        alt="ncORFdb Graphical Abstract"
        width="100%">
 </p>
@@ -93,6 +93,10 @@ Assessment of the ability of prediction tools to recover experimentally supporte
 
 Together, these experiments provide complementary perspectives on predictive performance, generalizability, and the limitations of current ncORF prediction approaches.
 
+## Script from this GitHub
+
+** FELIPE FALAR DOS SCRIPTS DO GITHUG **
+
 ## Access and Data Availability
 
 The ncORFdb platform is freely accessible:
@@ -103,11 +107,15 @@ Users can explore the database, search and filter records, visualize annotations
 
 This GitHub repository provides the associated resources, documentation, and materials for reproducible research.
 
+Also, all data are reduncy available in ZENODO: 
+
+**LINK ZENODO**
+
 ## Citation
 
 If you use ncORFdb in your research, please cite the associated publication:
 
-*ncORFdb: A central database and benchmarking framework for human non-canonical ORFs.*
+*ncORFdb: A central database and benchmarking framework for human non-canonical ORFs.* - Manuscript in preparation.
 
 [Add publication DOI and citation details here.]
 
