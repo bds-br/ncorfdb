@@ -49,7 +49,7 @@ The platform provides a centralized environment to explore, search, filter, visu
 - **Centralized data integration:** Integration of human ncORF records from nine public databases and studies.
 - **Standardized annotation:** Harmonized metadata covering genomic coordinates, nucleotide and amino acid sequences, ORF biotypes, evidence categories, and tissue or cell context.
 - **Preserved data provenance:** Retention of original source-specific identifiers and annotations, ensuring traceability and reproducibility.
-- **Evidence-aware classification:** Organization of evidence into computational prediction, ribosome profiling, mass spectrometry-based peptide detection, and literature curation.
+- **Evidence-aware classification:** Organization of evidence into computational prediction, ribosome profiling, mass spectrometry-based peptide detection, and literature curation, which was initially fragmented and unstructured in the literature.
 - **Interactive exploration:** Search, browse, filter, and visualize ncORF records through the web interface.
 - **Standardized data access:** Download ncORF records in standardized formats for downstream analyses.
 - **Computational benchmarking:** Systematic evaluation and comparison of state-of-the-art ncORF prediction tools.
