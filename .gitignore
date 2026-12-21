@@ -27,3 +27,5 @@ token.json
 6.plots_upset_metadata_complete.py
 backup.py
 *.rar
+tudo/
+web/
