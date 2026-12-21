@@ -98,7 +98,7 @@ Users can explore the database, search and filter records, visualize annotations
 
 This GitHub repository provides the associated resources, documentation, and materials for reproducible research.
 
-Also, all data are redundancy available in ZENODO: 
+Also, all data are redundantly available in ZENODO: https://doi.org/10.5281/zenodo.25463439
 
 
 ## Contact & Submit
