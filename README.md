@@ -101,6 +101,23 @@ This GitHub repository provides the associated resources, documentation, and mat
 Also, all data are redundancy available in ZENODO: 
 
 
+## Contact & Submit
+
+We welcome enquiries, feedback, collaborations, and contributions from the research community. Whether you would like to submit new data to the resource, suggest updates, report an issue, or discuss potential collaborations, please use the contact information provided below.
+
+**Biological Data Science Lab**
+
+Alexandre R. Paschoal
+Group Leader / Associate Professor
+
+paschoal@utfpr.edu.br
+
+Rosalind Franklin Institute, Harwell Science and Innovation Campus, Didcot, OX11 0QS, UK.
+
+Department of Computer Science (DACOM), Federal Technological University of Paraná (UTFPR), Campus Cornélio Procópio, 86300-013, Paraná, Brazil.
+
+
+
 ## Citation
 
 If you use ncORFdb in your research, please cite the associated publication:
