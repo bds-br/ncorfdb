@@ -33,7 +33,6 @@ def run_command(description: str, cmd_template: str, experiment_name: str, direc
     else:   
         cmd = f"conda run -n {name_tool} {base_cmd}"
 
-
     print(f"--- {description} ---")
     print(f"Executando: {cmd}")
     if directory:
@@ -90,32 +89,18 @@ def main():
          "cmd": "mkdir -p metadata/{{experiment_name}}"},
         {"description": "Limpar resultados antigos no diretório de metadados",
          "cmd": "rm -f metadata/{{experiment_name}}/"+name_tool+"*"},
-        {"description": "Copiar dataset para pasta de entrada do csORF-finder",
-         "cmd": "cp metadata/{{experiment_name}}.fasta ferramentas/csORF-finder/csORF-finder/input_files/"},
-        {"description": "Filtrar FASTA para o csORF-finder",
-         "conda":"ferramentas",
-         "cmd": "python util/csORF_finder_filter.py -i ferramentas/csORF-finder/csORF-finder/input_files/{{experiment_name}}.fasta -o ferramentas/csORF-finder/csORF-finder/input_files/{{experiment_name}}_filtrado.fasta"},
-        {"description": "Deletar output csORF-finder (modelo H.sapiens-CDS)",
-         "directory": "ferramentas/csORF-finder/csORF-finder/output_files/",
-         "cmd": "rm -f result_{{experiment_name}}-cs_ORF-finder-H.sapiens-CDS.txt"},
-        {"description": "Executar csORF-finder (modelo H.sapiens-CDS)",
-         "directory": "ferramentas/csORF-finder/csORF-finder/code/",
-         "cmd": "python csORF_finder_predict_sORFs.py -i {{experiment_name}}_filtrado.fasta -o result_{{experiment_name}}-cs_ORF-finder-H.sapiens-CDS.txt -m H.sapiens-CDS"},         
+          {"description": "Deletar Output CPPred.py",
+         "directory": "tools/CPPred/CPPred/bin",
+         "cmd": "rm -f {{experiment_name}}_"+name_tool+".txt"},
+         {"description": "Executar CPPred.py",
+         "directory": "tools/CPPred/CPPred/bin",
+         "cmd": "python CPPred.py -i ../../../../metadata/{{experiment_name}}.fasta  -hex ../Hexamer/Human_Hexamer.tsv -r ../Human_Model/Human.range -mol ../Human_Model/Human.model -spe Human -o {{experiment_name}}_"+name_tool+".txt"},
         {"description": "Mover novos resultados para o diretório de metadados",
-         "directory": "ferramentas/csORF-finder/",
-         "conda":"ferramentas",
-         "cmd": "python run_{{name_tool}}_transfer_metadata.py -i result_{{experiment_name}}-cs_ORF-finder-H.sapiens-CDS.txt -e {{experiment_name}} -m H.sapiens-CDS"},   
-        {"description": "Deletar output csORF-finder (modelo H.sapiens-non-CDS)",
-         "directory": "ferramentas/csORF-finder/csORF-finder/output_files/",
-         "cmd": "rm -f result_{{experiment_name}}-cs_ORF-finder-H.sapiens-non-CDS.txt"},
-        {"description": "Executar csORF-finder (modelo H.sapiens-non-CDS)",
-         "directory": "ferramentas/csORF-finder/csORF-finder/code/",
-         "cmd": "python csORF_finder_predict_sORFs.py -i {{experiment_name}}_filtrado.fasta -o result_{{experiment_name}}-cs_ORF-finder-H.sapiens-non-CDS.txt -m H.sapiens-non-CDS"},
-        {"description": "Mover novos resultados para o diretório de metadados",
-         "directory": "ferramentas/csORF-finder/",
-         "conda":"ferramentas",
-         "cmd": "python run_{{name_tool}}_transfer_metadata.py -i result_{{experiment_name}}-cs_ORF-finder-H.sapiens-non-CDS.txt -e {{experiment_name}} -m H.sapiens-non-CDS"}        
+         "directory": "tools/CPPred/",
+         "conda":"tools",
+         "cmd": "python run_{{name_tool}}_transfer_metadata.py -i {{experiment_name}}_"+name_tool+".txt -e {{experiment_name}}"}
     ]
+
 
     print(f"Iniciando pipeline para o experimento: {experiment_name}\n")
 
@@ -125,7 +110,7 @@ def main():
             description=command_info["description"],
             cmd_template=command_info["cmd"],
             experiment_name=experiment_name,
-            directory=command_info.get("directory"),
+            directory=command_info.get("directory",),
             conda=command_info.get("conda",)
         )
 

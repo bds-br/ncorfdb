@@ -10,12 +10,10 @@ name_file = os.path.basename(__file__)  # ex: run_algumacoisa.py
 # Remove "run_" do início e ".py" do final
 name_tool = name_file.replace("run_", "").replace(".py", "")
 
-
-
 def run_command(description: str, cmd_template: str, experiment_name: str, directory: str = None, conda: str = None):
     """
     Substitui o placeholder do nome do experimento em um template de comando e o
-    executa dentro do ambiente conda 'csORF-finder', tratando erros e exibindo o progresso.
+    executa dentro do ambiente conda 'nome_tools', tratando erros e exibindo o progresso.
 
     Args:
         description (str): Uma breve descrição do que o comando faz.
@@ -33,7 +31,6 @@ def run_command(description: str, cmd_template: str, experiment_name: str, direc
     else:   
         cmd = f"conda run -n {name_tool} {base_cmd}"
 
-
     print(f"--- {description} ---")
     print(f"Executando: {cmd}")
     if directory:
@@ -47,10 +44,9 @@ def run_command(description: str, cmd_template: str, experiment_name: str, direc
             shell=True,
             check=True,
             text=True,
+            capture_output=True,
             cwd=directory,  # Define o diretório de trabalho se especificado
-            executable="/bin/bash",
-            stdout=None,  # None envia para o terminal
-            stderr=None
+            executable="/bin/bash"
         )
         # Imprime a saída padrão e de erro se houver
         if resultado.stdout:
@@ -69,13 +65,13 @@ def run_command(description: str, cmd_template: str, experiment_name: str, direc
         # Este erro pode acontecer se /bin/bash não for encontrado (e.g., no Windows puro)
         # ou se o comando 'conda' não estiver no PATH.
         print("ERRO: Comando ou diretório não encontrado.")
-        print("   Verifique se 'conda' está no PATH e se você está em um ambiente shell compatível (como bash, zsh, etc.).")
+        print("Verifique se 'conda' está no PATH e se você está em um ambiente shell compatível (como bash, zsh, etc.).")
         print(f"Detalhes: {e}")
         sys.exit(1)
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Executa a pipeline de análise do csORF-finder para um experimento específico."
+        description="Executa a pipeline de análise do "+name_tool+" para um experimento específico."
     )
     parser.add_argument(
         "-e", "--experiment_name",
@@ -85,42 +81,25 @@ def main():
     args = parser.parse_args()
     experiment_name = args.experiment_name
 
-
-    #Cria arquivo executavel.py
-    codigo = f"""
-import utils_lncRNA
-from utils_lncRNA import test_model
-test_model('../input_files/','../output_files/','{experiment_name}_filtrado.fasta','human','sorf')
-    """
-
-    # escreve o arquivo
-    with open("ferramentas/DeepCPP/DeepCPP/code/run_DeepCPP_test_model.py", "w") as f:
-        f.write(codigo)
-
-    print("Arquivo run_DeepCPP_test_model.py criado com sucesso!")
-
     # Lista de comandos a serem executados em sequência
     commands = [        
-        {"description": "Criar diretório de metadados para os resultados",
-         "cmd": "mkdir -p metadata/{{experiment_name}}"},
-        {"description": "Limpar resultados antigos no diretório de metadados",
+        {"description": "Deleta diretorio onde será escrito o resultado",
          "cmd": "rm -f metadata/{{experiment_name}}/"+name_tool+"*"},
-        {"description": "Copiar dataset para pasta de entrada do csORF-finder",
-         "cmd": "cp metadata/{{experiment_name}}.fasta ferramentas/DeepCPP/DeepCPP/input_files/"},
-        {"description": "Filtrar FASTA para o DeepCPP",
-         "conda":"ferramentas",
-         "cmd": "python util/DeepCPP_filter.py -i ferramentas/DeepCPP/DeepCPP/input_files/{{experiment_name}}.fasta -o ferramentas/DeepCPP/DeepCPP/input_files/{{experiment_name}}_filtrado.fasta"},
-        {"description": "Deletar Output DeepCCP",
-         "directory": "ferramentas/DeepCPP/DeepCPP/output_files",
-         "cmd": "rm -f *"},
-        {"description": "Executar DeepCCP",
-         "directory": "ferramentas/DeepCPP/DeepCPP/code",
-         "cmd": "python run_DeepCPP_test_model.py"},
-        {"description": "Mover novos resultados para o diretório de metadados",
-         "directory": "ferramentas/DeepCPP/",
-         "conda":"ferramentas",
-         "cmd": "python run_{{name_tool}}_transfer_metadata.py -i predict_results.csv -e {{experiment_name}}"}       
+        
+         {"description": "Cria o arquivo .gtf utilizando o .txt",
+         "cmd": f"python util/tsv_2_gtf_v2.py metadata/{experiment_name}.txt tools/{name_tool}/{name_tool}/{experiment_name}.gtf"},
+        
+         {"description": "Executar "+name_tool,
+         "directory": "tools/"+name_tool+"/"+name_tool+"/",
+         "conda":name_tool,
+         "cmd": f"shortstop predict --genome Homo_sapiens.GRCh38.dna.toplevel.fa --putative_smorfs_gtf {experiment_name}.gtf --outdir shortstop_output"},
+        
+         {"description": "Mover novos resultados para o diretório de metadados",
+         "directory": "tools/"+name_tool+"/",
+         "conda":"tools",
+         "cmd": "python run_{{name_tool}}_transfer_metadata.py -i "+name_tool+"/result.csv -e {{experiment_name}}"}
     ]
+
 
     print(f"Iniciando pipeline para o experimento: {experiment_name}\n")
 
@@ -130,7 +109,7 @@ test_model('../input_files/','../output_files/','{experiment_name}_filtrado.fast
             description=command_info["description"],
             cmd_template=command_info["cmd"],
             experiment_name=experiment_name,
-            directory=command_info.get("directory"),
+            directory=command_info.get("directory",),
             conda=command_info.get("conda",)
         )
 

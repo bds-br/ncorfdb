@@ -84,21 +84,31 @@ def main():
     experiment_name = args.experiment_name
 
     # Lista de comandos a serem executados em sequência
-    commands = [        
+    commands = [
+        {"description": "Criar diretório de saída do tool",
+         "cmd": f"mkdir -p tools/{name_tool}/{name_tool}/result"},
         {"description": "Criar diretório de metadados para os resultados",
          "cmd": "mkdir -p metadata/{{experiment_name}}"},
         {"description": "Limpar resultados antigos no diretório de metadados",
          "cmd": "rm -f metadata/{{experiment_name}}/"+name_tool+"*"},
-          {"description": "Deletar Output CPPred.py",
-         "directory": "ferramentas/CPPred/CPPred/bin",
-         "cmd": "rm -f {{experiment_name}}_"+name_tool+".txt"},
-         {"description": "Executar CPPred.py",
-         "directory": "ferramentas/CPPred/CPPred/bin",
-         "cmd": "python CPPred.py -i ../../../../metadata/{{experiment_name}}.fasta  -hex ../Hexamer/Human_Hexamer.tsv -r ../Human_Model/Human.range -mol ../Human_Model/Human.model -spe Human -o {{experiment_name}}_"+name_tool+".txt"},
-        {"description": "Mover novos resultados para o diretório de metadados",
-         "directory": "ferramentas/CPPred/",
-         "conda":"ferramentas",
-         "cmd": "python run_{{name_tool}}_transfer_metadata.py -i {{experiment_name}}_"+name_tool+".txt -e {{experiment_name}}"}
+
+        {"description": "Filtrar FASTA para o "+name_tool,
+         "conda":"tools",
+         "cmd": "python util/"+name_tool+"_filter.py -i metadata/{{experiment_name}}.fasta -o tools/"+name_tool+"/"+name_tool+"/result/{{experiment_name}}_filtrado.fasta"},
+
+          {"description": "Limpar Output sOCP {{experiment_name}}",
+         "directory": "tools/sOCP/sOCP/result",
+         "cmd": "rm -f  {{experiment_name}}_{{name_tool}}*.*"
+         },  
+
+         {"description": "Executar {{experiment_name}}",
+         "directory": "tools/sOCP/sOCP/",
+         "cmd": "python PredictingCodingPotential.py -i result/{{experiment_name}}_filtrado.fasta -o result/{{experiment_name}}_{{name_tool}} -m ./HumanModel"
+         },        
+       {"description": "Mover novos resultados para o diretório de metadados",
+         "directory": "tools/sOCP/",
+         "conda":"tools",
+         "cmd": "python run_{{name_tool}}_transfer_metadata.py -i {{experiment_name}}_"+name_tool+" -e {{experiment_name}}"}
     ]
 
 

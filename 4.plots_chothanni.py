@@ -151,7 +151,7 @@ def plot_performance_matrix_orf_type(metrics_df_orf_type, output_path):
     fig_h_orf_type = total_y_units_orf_type * 0.4 + 2 # Adjusted multiplier for reduced height
     fig, ax = plt.subplots(figsize=(fig_w, fig_h_orf_type))
 
-    x_gap = 0.25  # espaço entre blocos de ferramentas
+    x_gap = 0.25  # espaço entre blocos de tools
     cell_w = 1
     cell_h = 1  # altura "unitária" por célula (ajustaremos a escala via ylim)
 
@@ -243,7 +243,7 @@ def plot_performance_matrix_orf_type(metrics_df_orf_type, output_path):
     ax2.set_ylim(ax.get_ylim()) # Ensure both y-axes have the same limits
 
     # ===========================
-    # Títulos das ferramentas no topo (centralizados sobre cada bloco)
+    # Títulos das tools no topo (centralizados sobre cada bloco)
     # ===========================
 
     for i_t, tool in enumerate(tools):
@@ -351,7 +351,7 @@ def plot_performance_matrix(metrics_df, output_path):
     fig_h = total_y_units * 0.7 + 2 # Adjust height based on number of metrics, splits, and gaps
     fig, ax = plt.subplots(figsize=(fig_w, fig_h))
 
-    x_gap = 0.25  # espaço entre blocos de ferramentas
+    x_gap = 0.25  # espaço entre blocos de tools
     cell_w = 1
     cell_h = 1  # altura "unitária" por célula (ajustaremos a escala via ylim)
 
@@ -443,7 +443,7 @@ def plot_performance_matrix(metrics_df, output_path):
     ax2.set_ylim(ax.get_ylim()) # Ensure both y-axes have the same limits
 
     # ===========================
-    # Títulos das ferramentas no topo (centralizados sobre cada bloco)
+    # Títulos das tools no topo (centralizados sobre cada bloco)
     # ===========================
 
     for i_t, tool in enumerate(tools):

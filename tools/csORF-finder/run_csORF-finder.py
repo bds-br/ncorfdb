@@ -10,10 +10,12 @@ name_file = os.path.basename(__file__)  # ex: run_algumacoisa.py
 # Remove "run_" do início e ".py" do final
 name_tool = name_file.replace("run_", "").replace(".py", "")
 
+
+
 def run_command(description: str, cmd_template: str, experiment_name: str, directory: str = None, conda: str = None):
     """
     Substitui o placeholder do nome do experimento em um template de comando e o
-    executa dentro do ambiente conda 'nome_tools', tratando erros e exibindo o progresso.
+    executa dentro do ambiente conda 'csORF-finder', tratando erros e exibindo o progresso.
 
     Args:
         description (str): Uma breve descrição do que o comando faz.
@@ -30,6 +32,7 @@ def run_command(description: str, cmd_template: str, experiment_name: str, direc
         cmd = f"conda run -n {conda} {base_cmd}"
     else:   
         cmd = f"conda run -n {name_tool} {base_cmd}"
+
 
     print(f"--- {description} ---")
     print(f"Executando: {cmd}")
@@ -65,13 +68,13 @@ def run_command(description: str, cmd_template: str, experiment_name: str, direc
         # Este erro pode acontecer se /bin/bash não for encontrado (e.g., no Windows puro)
         # ou se o comando 'conda' não estiver no PATH.
         print("ERRO: Comando ou diretório não encontrado.")
-        print("Verifique se 'conda' está no PATH e se você está em um ambiente shell compatível (como bash, zsh, etc.).")
+        print("   Verifique se 'conda' está no PATH e se você está em um ambiente shell compatível (como bash, zsh, etc.).")
         print(f"Detalhes: {e}")
         sys.exit(1)
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Executa a pipeline de análise do "+name_tool+" para um experimento específico."
+        description="Executa a pipeline de análise do csORF-finder para um experimento específico."
     )
     parser.add_argument(
         "-e", "--experiment_name",
@@ -83,23 +86,36 @@ def main():
 
     # Lista de comandos a serem executados em sequência
     commands = [        
-        {"description": "Deleta diretorio onde será escrito o resultado",
+        {"description": "Criar diretório de metadados para os resultados",
+         "cmd": "mkdir -p metadata/{{experiment_name}}"},
+        {"description": "Limpar resultados antigos no diretório de metadados",
          "cmd": "rm -f metadata/{{experiment_name}}/"+name_tool+"*"},
-        
-         {"description": "Cria o arquivo .gtf utilizando o .txt",
-         "cmd": f"python util/tsv_2_gtf_v2.py metadata/{experiment_name}.txt ferramentas/{name_tool}/{name_tool}/{experiment_name}.gtf"},
-        
-         {"description": "Executar "+name_tool,
-         "directory": "ferramentas/"+name_tool+"/"+name_tool+"/",
-         "conda":name_tool,
-         "cmd": f"shortstop predict --genome Homo_sapiens.GRCh38.dna.toplevel.fa --putative_smorfs_gtf {experiment_name}.gtf --outdir shortstop_output"},
-        
-         {"description": "Mover novos resultados para o diretório de metadados",
-         "directory": "ferramentas/"+name_tool+"/",
-         "conda":"ferramentas",
-         "cmd": "python run_{{name_tool}}_transfer_metadata.py -i "+name_tool+"/result.csv -e {{experiment_name}}"}
+        {"description": "Copiar dataset para pasta de entrada do csORF-finder",
+         "cmd": "cp metadata/{{experiment_name}}.fasta tools/csORF-finder/csORF-finder/input_files/"},
+        {"description": "Filtrar FASTA para o csORF-finder",
+         "conda":"tools",
+         "cmd": "python util/csORF_finder_filter.py -i tools/csORF-finder/csORF-finder/input_files/{{experiment_name}}.fasta -o tools/csORF-finder/csORF-finder/input_files/{{experiment_name}}_filtrado.fasta"},
+        {"description": "Deletar output csORF-finder (modelo H.sapiens-CDS)",
+         "directory": "tools/csORF-finder/csORF-finder/output_files/",
+         "cmd": "rm -f result_{{experiment_name}}-cs_ORF-finder-H.sapiens-CDS.txt"},
+        {"description": "Executar csORF-finder (modelo H.sapiens-CDS)",
+         "directory": "tools/csORF-finder/csORF-finder/code/",
+         "cmd": "python csORF_finder_predict_sORFs.py -i {{experiment_name}}_filtrado.fasta -o result_{{experiment_name}}-cs_ORF-finder-H.sapiens-CDS.txt -m H.sapiens-CDS"},         
+        {"description": "Mover novos resultados para o diretório de metadados",
+         "directory": "tools/csORF-finder/",
+         "conda":"tools",
+         "cmd": "python run_{{name_tool}}_transfer_metadata.py -i result_{{experiment_name}}-cs_ORF-finder-H.sapiens-CDS.txt -e {{experiment_name}} -m H.sapiens-CDS"},   
+        {"description": "Deletar output csORF-finder (modelo H.sapiens-non-CDS)",
+         "directory": "tools/csORF-finder/csORF-finder/output_files/",
+         "cmd": "rm -f result_{{experiment_name}}-cs_ORF-finder-H.sapiens-non-CDS.txt"},
+        {"description": "Executar csORF-finder (modelo H.sapiens-non-CDS)",
+         "directory": "tools/csORF-finder/csORF-finder/code/",
+         "cmd": "python csORF_finder_predict_sORFs.py -i {{experiment_name}}_filtrado.fasta -o result_{{experiment_name}}-cs_ORF-finder-H.sapiens-non-CDS.txt -m H.sapiens-non-CDS"},
+        {"description": "Mover novos resultados para o diretório de metadados",
+         "directory": "tools/csORF-finder/",
+         "conda":"tools",
+         "cmd": "python run_{{name_tool}}_transfer_metadata.py -i result_{{experiment_name}}-cs_ORF-finder-H.sapiens-non-CDS.txt -e {{experiment_name}} -m H.sapiens-non-CDS"}        
     ]
-
 
     print(f"Iniciando pipeline para o experimento: {experiment_name}\n")
 
@@ -109,7 +125,7 @@ def main():
             description=command_info["description"],
             cmd_template=command_info["cmd"],
             experiment_name=experiment_name,
-            directory=command_info.get("directory",),
+            directory=command_info.get("directory"),
             conda=command_info.get("conda",)
         )
 

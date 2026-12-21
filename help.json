@@ -11,7 +11,7 @@
   "tools": [ # tools that will be executed
     {
       "description": "Run csORF_finder in both models", # Description of what will run
-      "cmd": " python ferramentas/csORF-finder/run_csORF-finder.py -e {{experiment_name}}" # standard
+      "cmd": " python tools/csORF-finder/run_csORF-finder.py -e {{experiment_name}}" # standard
     }
   ],
   "variables" : {

@@ -83,7 +83,7 @@ def execute_experiment(file_name,config):
     # Yes - generates the datasets
     # No - does not generate the datasets (uses previously generated files)
     print("Generating metadata:")
-    cmd_template=f"conda run -n ferramentas env PYTHONUNBUFFERED=1 python datasets/run_metadado.py -i {file_name} -c {create_dataset} -n {create_negative_dataset}"    
+    cmd_template=f"conda run -n tools env PYTHONUNBUFFERED=1 python datasets/run_metadado.py -i {file_name} -c {create_dataset} -n {create_negative_dataset}"    
     cmd = substitute_variables(cmd_template, variables_flat_json)
     print(f'Executing command {cmd}')
     result = subprocess.run(

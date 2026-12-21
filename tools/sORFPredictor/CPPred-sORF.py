@@ -55,13 +55,13 @@ def predict(range_file,model_file,seq_fname):
 	#os.system('../libsvm-3.22/svm-predict -b 1 test.scaled ' + model_file +' tmp.txt >  tmp2.txt')	
 	#os.system('/home/www/codingCapacity/sORFPredictor/CPPred-sORF/libsvm-3.22/svm-scale -r '+ range_file +' '+seq_fname+'_test.f_svm  >' +seq_fname+'_test.scaled ')
 	# Alterado Felipe
-	os.system('/mnt/dados/felipehaddad/pipemetatools/ferramentas/sORFPredictor/sORFPredictor/CPPred-sORF/libsvm-3.22/svm-scale -r '+ range_file +' '+seq_fname+'_test.f_svm  >' +seq_fname+'_test.scaled ')
+	os.system('/mnt/dados/felipehaddad/pipemetatools/tools/sORFPredictor/sORFPredictor/CPPred-sORF/libsvm-3.22/svm-scale -r '+ range_file +' '+seq_fname+'_test.f_svm  >' +seq_fname+'_test.scaled ')
 	#print ('../libsvm-3.22/svm-scale -r '+ range_file +' '+seq_fname+'_test.f_svm  >' +seq_fname+'_test.scaled ')
 	#return 0
 	#os.system('../libsvm-3.22/svm-predict -b 1 test.scaled ' + model_file +' '+seq_fname+'_tmp.txt >' +seq_fname+'_tmp2.txt')	
 	#os.system('/home/www/codingCapacity/sORFPredictor/CPPred-sORF/libsvm-3.22/svm-predict -b 1'+' '+seq_fname+'_test.scaled ' + model_file +' '+seq_fname+'_tmp.txt >' +seq_fname+'_tmp2.txt')	
 	#Alterado Felipe
-	os.system('/mnt/dados/felipehaddad/pipemetatools/ferramentas/sORFPredictor/sORFPredictor/CPPred-sORF/libsvm-3.22/svm-predict -b 1'+' '+seq_fname+'_test.scaled ' + model_file +' '+seq_fname+'_tmp.txt >' +seq_fname+'_tmp2.txt')	
+	os.system('/mnt/dados/felipehaddad/pipemetatools/tools/sORFPredictor/sORFPredictor/CPPred-sORF/libsvm-3.22/svm-predict -b 1'+' '+seq_fname+'_test.scaled ' + model_file +' '+seq_fname+'_tmp.txt >' +seq_fname+'_tmp2.txt')	
 	#print ('../libsvm-3.22/svm-predict -b 1'+' '+seq_fname+'_test.scaled ' + model_file +' '+seq_fname+'_tmp.txt >' +seq_fname+'_tmp2.txt')	
 	#return 0
 

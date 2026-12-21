@@ -16,31 +16,31 @@
   "tools": [
     {
       "description": "Run MiPepid",
-      "cmd": " python ferramentas/MiPepid/run_MiPepid.py -e {{experiment_name}}"
+      "cmd": " python tools/MiPepid/run_MiPepid.py -e {{experiment_name}}"
     },
     {
       "description": "Run sORFPredictor",
-      "cmd": " python ferramentas/sORFPredictor/run_sORFPredictor.py -e {{experiment_name}}"
+      "cmd": " python tools/sORFPredictor/run_sORFPredictor.py -e {{experiment_name}}"
     },
     {
       "description": "Run CPPred-sORF",
-      "cmd": " python ferramentas/CPPred-sORF/run_CPPred-sORF.py -e {{experiment_name}}"
+      "cmd": " python tools/CPPred-sORF/run_CPPred-sORF.py -e {{experiment_name}}"
     },
     {
       "description": "Run csORF_finder two models",
-      "cmd": " python ferramentas/csORF-finder/run_csORF-finder.py -e {{experiment_name}}"
+      "cmd": " python tools/csORF-finder/run_csORF-finder.py -e {{experiment_name}}"
     },
     {
       "description": "Run DeepCPP",
-      "cmd": " python ferramentas/DeepCPP/run_DeepCPP.py -e {{experiment_name}}"
+      "cmd": " python tools/DeepCPP/run_DeepCPP.py -e {{experiment_name}}"
     },
     {
       "description": "Run CPPred",
-      "cmd": " python3 ferramentas/CPPred/run_CPPred.py -e {{experiment_name}}"
+      "cmd": " python3 tools/CPPred/run_CPPred.py -e {{experiment_name}}"
     },
     {
       "description": "Run sOCP",
-      "cmd": " python ferramentas/sOCP/run_sOCP.py -e {{experiment_name}}"
+      "cmd": " python tools/sOCP/run_sOCP.py -e {{experiment_name}}"
     }
 
   ],

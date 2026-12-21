@@ -91,14 +91,14 @@ def main():
         {"description": "Limpar resultados antigos no diretório de metadados",
          "cmd": "rm -f metadata/{{experiment_name}}/"+name_tool+"*"},
          {"description": "Deletar Output CPPred-SORF.py",
-         "directory": "ferramentas/CPPred-sORF/CPPred-sORF/",
+         "directory": "tools/CPPred-sORF/CPPred-sORF/",
          "cmd": "rm -f {{experiment_name}}_"+name_tool+".txt"},
          {"description": "Executar CPPred-SORF.py",
-         "directory": "ferramentas/CPPred-sORF/CPPred-sORF/",
+         "directory": "tools/CPPred-sORF/CPPred-sORF/",
          "cmd": "python CPPred-sORF.py -i ../../../metadata/{{experiment_name}}.fasta  -hex Hexamer/Integrated_Hexamer.txv -r Model/Integrated.range -mol Model/Integrated.model -spe Integrated -o {{experiment_name}}_"+name_tool+".txt"},
         {"description": "Mover novos resultados para o diretório de metadados",
-         "directory": "ferramentas/CPPred-sORF/",
-         "conda":"ferramentas",
+         "directory": "tools/CPPred-sORF/",
+         "conda":"tools",
          "cmd": "python run_{{name_tool}}_transfer_metadata.py -i {{experiment_name}}_"+name_tool+".txt -e {{experiment_name}}"}
     ]
 
