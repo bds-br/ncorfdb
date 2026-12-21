@@ -44,15 +44,6 @@ The platform provides a centralized environment to explore, search, filter, visu
 
 **Website:** https://ncorfdb.rfi.ac.uk/
 
-## Database at a Glance
-
-| Metric | Description |
-|---|---|
-| 2,373,354 | Integrated ncORF records |
-| 1,716,842 | Unique, non-redundant ncORFs |
-| 9 | Integrated public data sources |
-| 6 | Computational prediction tools benchmarked |
-
 ## Key Features
 
 - **Centralized data integration:** Integration of human ncORF records from nine public databases and studies.
@@ -107,9 +98,8 @@ Users can explore the database, search and filter records, visualize annotations
 
 This GitHub repository provides the associated resources, documentation, and materials for reproducible research.
 
-Also, all data are reduncy available in ZENODO: 
+Also, all data are redundancy available in ZENODO: 
 
-**LINK ZENODO**
 
 ## Citation
 
