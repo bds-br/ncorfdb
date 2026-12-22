@@ -40,25 +40,37 @@ The discovery of widespread translation beyond canonical protein-coding sequence
 
 ncORFdb addresses these challenges by integrating data from multiple public databases and studies into a unified, harmonized, and provenance-preserving resource.
 
-The platform provides a centralized environment to explore, search, filter, visualize, and download human ncORF annotations, while enabling systematic evaluation of computational prediction tools against complementary datasets and experimentally supported evidence.
+This repository contains the complete Python pipeline used to create the ncORFdb metadata, run the computational ncORF prediction experiments, process benchmark results, and generate the tables and figures associated with the ncORFdb publication.
+
+The scripts integrate data from nine public sources, harmonize source-specific annotations into a common structure, preserve provenance, and produce the inputs and outputs used in the publication's analyses.
 
 **Website:** https://ncorfdb.rfi.ac.uk/
 
+The ncORFdb web platform is maintained in a separate GitHub repository. This repository focuses on the reproducible data-processing and benchmarking pipeline, including metadata creation, experiment execution, result processing, and figure generation.
+
+The main processing workflow is:
+
+1. Copy or download the original source files into `datasets/`.
+2. Generate the harmonized ncORFdb metadata.
+3. Run the prediction tools configured in an experiment JSON file.
+4. Process the tool results and calculate benchmark metrics.
+5. Generate the tables, graphs, and figures stored in `result/`.
+
 ## Key Features
 
-- **Centralized data integration:** Integration of human ncORF records from nine public databases and studies.
-- **Standardized annotation:** Harmonized metadata covering genomic coordinates, nucleotide and amino acid sequences, ORF biotypes, evidence categories, and tissue or cell context.
-- **Preserved data provenance:** Retention of original source-specific identifiers and annotations, ensuring traceability and reproducibility.
-- **Evidence-aware classification:** Organization of evidence into computational prediction, ribosome profiling, mass spectrometry-based peptide detection, and literature curation, which was initially fragmented and unstructured in the literature.
-- **Interactive exploration:** Search, browse, filter, and visualize ncORF records through the web interface.
-- **Standardized data access:** Download ncORF records in standardized formats for downstream analyses.
-- **Computational benchmarking:** Systematic evaluation and comparison of state-of-the-art ncORF prediction tools.
+- **Source dataset processing:** Scripts convert each source dataset into a harmonized metadata structure.
+- **Metadata generation:** Python workflows create the metadata, sequences, annotations, and supporting fields used by downstream analyses.
+- **Preserved data provenance:** Source-specific identifiers and annotations are retained so that generated records remain traceable.
+- **Evidence-aware metadata:** The scripts organize evidence into standardized categories, including computational predictions, Ribo-seq, mass spectrometry, HLA immunopeptidomics, literature curation, and database annotation.
+- **Metadata exports:** Processing workflows generate files used for tables and visualizations and for publication of the complete database data.
+- **Computational benchmarking:** Experiment scripts evaluate and compare ncORF prediction tools.
+- **Figure generation:** Dedicated plotting scripts generate the graphs and figures included in the publication.
 
 ## Data Integration and Harmonization
 
 ncORFdb integrates data from nine public sources, applying a standardized curation and harmonization workflow.
 
-Rather than simply merging existing annotations, ncORFdb preserves source-specific information while providing a common metadata structure that enables cross-resource comparisons and evidence interpretation.
+Rather than simply merging existing annotations, the processing scripts preserve source-specific information and create a common metadata structure that enables cross-resource comparisons and evidence interpretation.
 
 The harmonized records include:
 
@@ -68,7 +80,7 @@ The harmonized records include:
 - Tissue and cell context, when available.
 - Original database identifiers and source annotations.
 
-## Benchmarking Framework
+## Benchmarking and Figure Generation
 
 ncORFdb incorporates a benchmarking framework to assess the performance and generalizability of seven state-of-the-art computational ncORF prediction tools.
 
@@ -84,7 +96,7 @@ Assessment of the ability of prediction tools to recover experimentally supporte
 
 Together, these experiments provide complementary perspectives on predictive performance, generalizability, and the limitations of current ncORF prediction approaches.
 
-## Script from this GitHub
+## Repository Structure and Scripts
 
 This repository contains the scripts used to generate datasets, run experiments, process results, and create figures.
 
@@ -98,6 +110,14 @@ The `experiment*.json` files are the experiment configuration files:
 
 Each JSON file specifies the datasets used, the tools executed, and the processing and graph-generation scripts associated with the experiment.
 
+The main configuration fields are:
+
+- `experiment_name`: Defines the experiment name and the corresponding subfolder in `result/`.
+- `datasets`: Lists the source datasets to be processed.
+- `tools`: Lists the prediction tools and commands to execute.
+- `create_negative_dataset`: Defines whether negative datasets should be created for the experiment.
+- `execs`: Defines additional processing and plotting steps after the prediction tools run.
+
 ### Script structure
 
 - `1.run_experiment.py`: Starts an experiment from a JSON configuration file.
@@ -107,10 +127,12 @@ Each JSON file specifies the datasets used, the tools executed, and the processi
 - `datasets/`: Contains the scripts and data associated with the datasets used in the experiments. The original files used by each study must be copied into the corresponding dataset folder, following the structure of `Kore(2025)/dataset/`. For example, the original files used by the Kore (2025) study must be placed in `datasets/Kore(2025)/dataset/`. The required data can also be downloaded from https://doi.org/10.5281/zenodo.25463439.
 - `tools/`: Contains the installation and execution scripts for the ncORF prediction tools.
 - `util/`: Contains auxiliary functions for processing, converting, and filtering results.
-- `result/`: Stores the results, processed files, and graphs produced by each experiment.
+- `result/`: Stores tables, processed result files, benchmark metrics, and graphs produced by each experiment.
 - `requirements.txt`: Lists the Python dependencies required by the project's general scripts.
 
 ### Installation and preparation
+
+The general pipeline requires Python and Conda. Individual prediction tools may require additional Python versions or scientific dependencies, as specified by their installer or documentation.
 
 Install the project's general requirements from the repository's main directory:
 
@@ -148,22 +170,24 @@ The JSON filename can be changed to run another experiment, for example `experim
 
 The results of each experiment are stored in a separate subfolder inside `result/`, using the name specified in the `experiment_name` field of the configuration file.
 
+Running the complete pipeline may require external source files, downloaded tool implementations, and separate Conda environments. The original datasets and generated publication data are also available from Zenodo: https://doi.org/10.5281/zenodo.25463439
+
 ## Access and Data Availability
 
-The ncORFdb platform is freely accessible:
+The published ncORFdb web platform is available separately at:
 
 **https://ncorfdb.rfi.ac.uk/**
 
-Users can explore the database, search and filter records, visualize annotations, and download available datasets.
+That website and its source code are maintained in a separate GitHub repository. This repository provides the Python scripts used to generate and analyze the underlying metadata and benchmark results.
 
 This GitHub repository provides the associated resources, documentation, and materials for reproducible research.
 
-Also, all data are redundantly available in ZENODO: https://doi.org/10.5281/zenodo.25463439
+All datasets are also archived on Zenodo: https://doi.org/10.5281/zenodo.25463439
 
 
 ## Contact & Submit
 
-We welcome enquiries, feedback, collaborations, and contributions from the research community. Whether you would like to submit new data to the resource, suggest updates, report an issue, or discuss potential collaborations, please use the contact information provided below.
+We welcome inquiries, feedback, collaborations, and contributions from the research community. Whether you would like to submit new data to the resource, suggest updates, report an issue, or discuss potential collaborations, please use the contact information provided below.
 
 **Biological Data Science Lab**
 
@@ -183,8 +207,6 @@ Department of Computer Science (DACOM), Federal Technological University of Para
 If you use ncORFdb in your research, please cite the associated publication:
 
 *ncORFdb: A central database and benchmarking framework for human non-canonical ORFs.* - Manuscript in preparation.
-
-[Add publication DOI and citation details here.]
 
 ## Keywords
 
