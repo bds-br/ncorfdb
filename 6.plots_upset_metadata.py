@@ -64,6 +64,14 @@ def load_experiment_data(input_path):
         lambda x: x.replace('_', ' ')
     )
 
+    df['paper_citation'] = df['paper_citation'].cat.rename_categories(
+        lambda citation: (
+            'SmProt2 (2021)'
+            if citation == 'SmProt (2021)'
+            else citation
+        )
+    )
+
     return df
 
 def plot_upset(df, output_dir):
