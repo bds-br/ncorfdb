@@ -152,6 +152,70 @@ def load_experiment_data(input_path):
             else citation
         )
     )
+    df['paper_citation'] = df['paper_citation'].cat.rename_categories(
+        lambda citation: (
+            'LncPepAtlas (2024)'
+            if citation == 'Lncpepatlas (2024)'
+            else citation
+        )
+    )
+
+    df['paper_citation'] = df['paper_citation'].cat.rename_categories(
+        lambda citation: (
+            'SPENCER (2022)'
+            if citation == 'Spencer (2022)'
+            else citation
+        )
+    )
+
+    df['paper_citation'] = df['paper_citation'].cat.rename_categories(
+        lambda citation: (
+            'Chothani et al. (2026)'
+            if citation == 'Chothani et al (2026)'
+            else citation
+        )
+    )
+
+    df['paper_citation'] = df['paper_citation'].cat.rename_categories(
+        lambda citation: (
+            'Hofman et al. (2024)'
+            if citation == 'Hofman et al (2024)'
+            else citation
+        )
+    )
+
+    df['paper_citation'] = df['paper_citation'].cat.rename_categories(
+        lambda citation: (
+            'Kore et al. (2025)'
+            if citation == 'Kore et al (2025)'
+            else citation
+        )
+    )
+
+    df['paper_citation'] = df['paper_citation'].cat.rename_categories(
+        lambda citation: (
+            'Ruiz-Orera et al. (2024)'
+            if citation == 'Ruiz-Orera et al (2024)'
+            else citation
+        )
+    )
+
+
+    df['orf_type'] = df['orf_type'].cat.rename_categories(
+        lambda citation: (
+            'lncRNA-ORF'
+            if citation == 'LncRNA-ORF'
+            else citation
+        )
+    )
+
+    df['orf_type'] = df['orf_type'].cat.rename_categories(
+        lambda citation: (
+            'pseudo-ORF'
+            if citation == 'Pseudo-ORF'
+            else citation
+        )
+    )
 
     return df
 
@@ -1744,7 +1808,7 @@ def plot_violin_size_by_datasource(
         x='aa_orf_length',
         title='Distribution of Amino Acid ORF Length by Datasource',
         labels={
-            'paper_citation': 'Datasource',
+            'paper_citation': 'Data source',
             'aa_orf_length': 'Amino Acid ORF Length'
         },
         box=False,
@@ -3184,12 +3248,12 @@ def plot_paper_citation_overlap_heatmap(
     )
 
     ax.set_xlabel(
-        'Target datasource',
+        'Target data source',
         labelpad=14
     )
 
     ax.set_ylabel(
-        'Reference datasource',
+        'Reference data source',
         labelpad=14
     )
 
