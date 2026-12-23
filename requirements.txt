@@ -1,0 +1,69 @@
+anyio==4.10.0
+bio==1.8.0
+biopython==1.85
+biothings_client==0.4.1
+Bottleneck @ file:///croot/bottleneck_1731058641041/work
+brotlicffi @ file:///croot/brotlicffi_1736182461069/work
+certifi @ file:///croot/certifi_1754570635119/work/certifi
+cffi==2.0.0
+charset-normalizer @ file:///croot/charset-normalizer_1721748349566/work
+contourpy==1.3.3
+cryptography==48.0.0
+cycler==0.12.1
+et_xmlfile==2.0.0
+fonttools==4.63.0
+google-api-core==2.30.3
+google-api-python-client==2.196.0
+google-auth==2.53.0
+google-auth-httplib2==0.4.0
+google-auth-oauthlib==1.4.0
+googleapis-common-protos==1.75.0
+gprofiler-official==1.0.0
+h11==0.16.0
+httpcore==1.0.9
+httplib2==0.31.2
+httpx==0.28.1
+idna @ file:///croot/idna_1714398848350/work
+joblib==1.5.3
+kiwisolver==1.5.0
+matplotlib==3.11.0
+mkl-service==2.4.0
+mkl_fft @ file:///io/mkl313/mkl_fft_1730824109137/work
+mkl_random @ file:///io/mkl313/mkl_random_1730823916628/work
+mygene==3.2.2
+narwhals==2.22.1
+numexpr @ file:///croot/numexpr_1752521720723/work
+numpy @ file:///croot/numpy_and_numpy_base_1725470312869/work/dist/numpy-2.0.1-cp311-cp311-linux_x86_64.whl#sha256=372b9067cf9c96d8662c6f20ef49eeda43f0f8d2f074820224c954d8d8fae7bc
+oauthlib==3.3.1
+openpyxl==3.1.5
+packaging==25.0
+pandas @ file:///croot/pandas_1752846035684/work/dist/pandas-2.3.1-cp311-cp311-linux_x86_64.whl#sha256=beac688fa81f85ff7c747b454d0f7d8210c100797b14d0eaa93932c0a23a964c
+pillow==12.2.0
+platformdirs==4.3.8
+plotly==6.9.0
+polars==1.32.3
+pooch==1.8.2
+proto-plus==1.28.0
+protobuf==7.35.0
+pyarrow==21.0.0
+pyasn1==0.6.3
+pyasn1_modules==0.4.2
+pycparser @ file:///tmp/build/80754af9/pycparser_1636541352034/work
+pyparsing==3.3.2
+PySocks @ file:///work/ci_py311/pysocks_1676822712504/work
+python-dateutil @ file:///croot/python-dateutil_1716495738603/work
+pytz @ file:///croot/pytz_1752135852232/work
+requests @ file:///croot/requests_1750426329888/work
+requests-oauthlib==2.0.0
+scikit-learn==1.9.0
+scipy==1.17.1
+seaborn==0.13.2
+six @ file:///croot/six_1744271502820/work
+sniffio==1.3.1
+threadpoolctl==3.6.0
+tqdm==4.67.1
+typing_extensions==4.14.1
+tzdata @ file:///croot/python-tzdata_1746123641790/work
+UpSetPlot==0.9.0
+uritemplate==4.2.0
+urllib3 @ file:///croot/urllib3_1750775463400/work

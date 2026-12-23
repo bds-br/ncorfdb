@@ -13,7 +13,6 @@ $RECYCLE.BIN/
 *.gz
 *.pyc
 *.tar
-*.txt
 *.xlsx
 *.bb
 *.bed
