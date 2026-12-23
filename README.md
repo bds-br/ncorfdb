@@ -40,7 +40,7 @@ The discovery of widespread translation beyond canonical protein-coding sequence
 
 ncORFdb addresses these challenges by integrating data from multiple public databases and studies into a unified, harmonized, and provenance-preserving resource.
 
-This repository contains the complete Python pipeline used to create the ncORFdb metadata, run the computational ncORF prediction experiments, process benchmark results, and generate the tables and figures associated with the ncORFdb publication.
+This repository contains the complete Python 3.11 pipeline used to create the ncORFdb metadata, run the computational ncORF prediction experiments, process benchmark results, and generate the tables and figures associated with the ncORFdb publication.
 
 The scripts integrate data from nine public sources, harmonize source-specific annotations into a common structure, preserve provenance, and produce the inputs and outputs used in the publication's analyses.
 
